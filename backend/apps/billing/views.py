@@ -302,7 +302,7 @@ def bepaid_checkout_view(request):
     bepaid_token = ""
 
     try:
-        with httpx.Client(timeout=10.0) as client:
+        with httpx.Client(timeout=10.0, trust_env=False) as client:
             resp = client.post(
                 checkout_api_url,
                 json=payload,
@@ -530,7 +530,7 @@ def yookassa_create_payment_view(request):
         }
 
         try:
-            with httpx.Client(timeout=10.0) as client:
+            with httpx.Client(timeout=10.0, trust_env=False) as client:
                 resp = client.post(
                     api_url,
                     json=yoo_payload,

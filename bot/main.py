@@ -319,113 +319,32 @@ async def cb_view_balance(call: CallbackQuery):
 
 @dp.callback_query(F.data == "pay_yookassa")
 async def cb_pay_yookassa(call: CallbackQuery):
-    packages = []
-    async with httpx.AsyncClient(timeout=6.0) as client:
-        try:
-            resp = await client.get(f"{WEB_API_URL}/billing/tariffs/")
-            if resp.status_code == 200:
-                packages = resp.json().get('packages', [])
-        except Exception as e:
-            logger.debug(f"Error fetching packages: {e}")
-
+    from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="💬 Написать создателю (@livedev_by)", url="https://t.me/livedev_by")],
+        [InlineKeyboardButton(text="◀️ В главное меню", callback_data="main_menu")]
+    ])
     text = (
-        f"🇷🇺 <b>Оплата через ЮKassa (РФ):</b>\n\n"
-        f"• Моментальное зачисление через <b>СБП (0%)</b>, карты МИР, Сбер, Т-Банк\n"
-        f"• Официальный фискальный чек для самозанятых (НПД)\n\n"
-        f"Выберите период подписки:"
+        "💳 <b>Приём оплат временно в ручном режиме</b>\n\n"
+        "Ребята, нас временно душат платежные системы и налоговая волокита. "
+        "Мы пока настраиваем прямой и независимый прием платежей без посредников и бюрократии.\n\n"
+        "🎁 <b>Сейчас сервис работает в режиме открытого бесплатного тест-драйва!</b>\n"
+        "Всем пользователям дарим бесплатный доступ на максимальной скорости.\n\n"
+        "Если вам нужно продлить дни, добавить трафик или поддержать проект — напишите напрямую создателю в Telegram:\n"
+        "👉 <b>@livedev_by</b>"
     )
-    await call.message.edit_text(text, parse_mode="HTML", reply_markup=get_yookassa_tariffs_menu(packages))
+    await call.message.edit_text(text, parse_mode="HTML", reply_markup=kb, disable_web_page_preview=True)
     await call.answer()
 
 
 @dp.callback_query(F.data.startswith("yoo_pay_"))
 async def cb_yoo_pay_amount(call: CallbackQuery):
-    # Support both yoo_pay_{days}_{amount} and legacy yoo_pay_{amount}
-    raw = call.data.replace("yoo_pay_", "")
-    parts = raw.split("_")
-    if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
-        days = int(parts[0])
-        amount = int(parts[1])
-    else:
-        amount_map = {
-            "105": {"amount": 105, "days": 30},
-            "200": {"amount": 200, "days": 60},
-            "280": {"amount": 280, "days": 90},
-        }
-        cfg = amount_map.get(raw, {"amount": 105, "days": 30})
-        amount = cfg["amount"]
-        days = cfg["days"]
-
-    await call.answer("Генерируем платёжный счёт ЮKassa...")
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        try:
-            resp = await client.post(
-                f"{WEB_API_URL}/billing/yookassa/create/",
-                json={
-                    "telegram_id": str(call.from_user.id),
-                    "amount": amount,
-                    "payment_method": "sbp"
-                },
-                headers={"Accept": "application/json"}
-            )
-            data = resp.json()
-            checkout_url = data.get("checkout_url")
-            if checkout_url:
-                text = (
-                    f"💳 <b>Счёт ЮKassa сформирован:</b>\n\n"
-                    f"• Тариф: <b>{days} дней доступа</b>\n"
-                    f"• Сумма к оплате: <b>{amount} ₽</b>\n"
-                    f"• Способы: <b>СБП (без комиссии), Карты МИР, Сбер, Т-Банк</b>\n\n"
-                    f"Нажмите кнопку ниже для безопасной оплаты на официальном шлюзе ЮKassa.\n"
-                    f"После завершения платежа баланс будет начислен автоматически мгновенно!"
-                )
-                await call.message.edit_text(
-                    text,
-                    parse_mode="HTML",
-                    reply_markup=get_yookassa_pay_button(checkout_url, amount, days),
-                    disable_web_page_preview=True
-                )
-                return
-        except Exception as e:
-            logger.error("Error creating YooKassa payment in bot: %s", e)
-
-    await call.message.edit_text(
-        "❌ Не удалось сформировать счёт ЮKassa. Попробуйте позже или используйте личный кабинет на сайте.",
-        reply_markup=get_back_menu()
-    )
+    await cb_pay_yookassa(call)
 
 
 @dp.callback_query(F.data == "pay_bepaid")
 async def cb_pay_bepaid(call: CallbackQuery):
-    await call.answer("Генерируем платёж bePaid...")
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        try:
-            resp = await client.post(
-                f"{WEB_API_URL}/billing/bepaid/checkout/",
-                json={"telegram_id": str(call.from_user.id)},
-                headers={"Accept": "application/json"}
-            )
-            data = resp.json()
-            checkout_url = data.get("checkout_url")
-            if checkout_url:
-                from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
-                kb = InlineKeyboardMarkup(inline_keyboard=[
-                    [InlineKeyboardButton(text="🇧🇾 Оплатить 5.00 BYN (bePaid / ЕРИП)", url=checkout_url)],
-                    [InlineKeyboardButton(text="◀️ Назад к балансу", callback_data="view_balance")]
-                ])
-                text = (
-                    f"🇧🇾 <b>Оплата через bePaid (Беларусь):</b>\n\n"
-                    f"• Сумма: <b>5.00 BYN (~150 ₽)</b>\n"
-                    f"• Срок: <b>30 дней</b>\n"
-                    f"• Способы: <b>Белкарт, ЕРИП, Visa, Mastercard, МИР</b>\n\n"
-                    f"Нажмите кнопку ниже для безопасной оплаты:"
-                )
-                await call.message.edit_text(text, parse_mode="HTML", reply_markup=kb, disable_web_page_preview=True)
-                return
-        except Exception as e:
-            logger.error("Error creating bePaid payment in bot: %s", e)
-
-    await call.message.edit_text("❌ Ошибка при создании платежа bePaid.", reply_markup=get_back_menu())
+    await cb_pay_yookassa(call)
 
 
 @dp.callback_query(F.data.in_(["view_whitelist", "toggle_whitelist"]))

@@ -63,7 +63,7 @@ def register_view(request):
         
         if form.is_valid():
             user = form.save(commit=False)
-            user.balance = Decimal('6.33')  # 1-day free trial on web registration
+            user.balance = Decimal('65.00')  # 10-day free trial on web registration
             user.telegram_bonus_claimed = False
             if ref_code:
                 try:
@@ -602,7 +602,7 @@ def google_callback_view(request):
             email=email,
             first_name=name,
             google_id=google_sub,
-            balance=Decimal('19.00'),  # 3 days free trial (3 * 6.33)
+            balance=Decimal('65.00'),  # 10 days free trial (10 * 6.33)
             daily_deduction=Decimal('6.33'),
         )
         user.set_unusable_password()

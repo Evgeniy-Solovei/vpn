@@ -886,16 +886,7 @@ def get_incy_routing_dict(key=None) -> dict:
         "Geoipurl": "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat",
         "Geositeurl": "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat",
         "LastUpdated": str(int(time.time())),
-        "DnsHosts": {
-            # Force oauth.bitrix.info to Qrator/1C-Bitrix Russia (not AWS Ireland 18.201.1.1)
-            "oauth.bitrix.info": "178.248.237.41",
-            "auth2.bitrix24.net": "178.248.238.119",
-            "b24-0jdw8s.bitrix24.kz": "195.49.210.56",
-            "lknpd.nalog.ru": "213.24.64.181",
-            "lkfl2.nalog.ru": "213.24.64.175",
-            "statusnpd.nalog.ru": "213.24.64.184",
-            "npd.nalog.ru": "212.193.155.41"
-        },
+        "DnsHosts": {},
         "DirectSites": direct_sites,
         "DirectIp": direct_ips,
         "ProxySites": proxy_sites,
