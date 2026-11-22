@@ -411,13 +411,27 @@ def admin_user_details_view(request, user_id):
     user_domains = get_user_domain_history(user=user, max_entries=40)
 
     # Logs
-    recent_logs = list(user.connection_logs.all().values(
-        'event_type', 'server__clean_name', 'server__flag', 'up_bytes', 'down_bytes', 'details', 'created_at'
-    )[:20])
+    recent_logs = []
+    for l in user.connection_logs.select_related('server').all()[:20]:
+        recent_logs.append({
+            'event_type': l.get_event_type_display(),
+            'server_name': l.server.clean_name if l.server else '—',
+            'server_flag': l.server.flag if l.server else '🌐',
+            'up_display': l.up_display,
+            'down_display': l.down_display,
+            'details': l.details,
+            'created_at': l.created_at.strftime('%d.%m %H:%M') if l.created_at else ''
+        })
 
-    transactions = list(user.transactions.all().values(
-        'amount', 'payment_method', 'status', 'description', 'created_at'
-    )[:10])
+    transactions = []
+    for tx in user.transactions.all()[:10]:
+        transactions.append({
+            'amount': str(tx.amount),
+            'payment_method': tx.payment_method,
+            'status': tx.status,
+            'description': tx.description,
+            'created_at': tx.created_at.strftime('%d.%m.%Y %H:%M') if tx.created_at else ''
+        })
 
     return JsonResponse({
         'success': True,
