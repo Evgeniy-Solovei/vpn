@@ -63,7 +63,8 @@ admin.site.logout = secure_admin_logout
 urlpatterns = [
     # Standard /admin/ is deliberately redirected/disabled for security
     re_path(r'^admin(/.*)?$', accounts_views.custom_404_handler),
-    path(f'{admin_path}/', admin.site.urls),
+    path(f'{admin_path}/django/', admin.site.urls),
+    path(f'{admin_path}/', include('apps.accounts.admin_urls')),
     path('auth/', include('apps.accounts.urls')),
     path('dashboard/', include('apps.accounts.dashboard_urls')),
     path('billing/', include('apps.billing.urls')),

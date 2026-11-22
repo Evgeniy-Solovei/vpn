@@ -1,0 +1,989 @@
+{% extends 'base.html' %}
+{% block title %}Панель управления владельца — VPN live-dev HQ{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1320px; padding-top: 1.5rem; padding-bottom: 4rem;">
+
+  <!-- ==========================================
+       1. TOP BAR & ADMIN HEADER
+       ========================================== -->
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-subtle); padding-bottom: 1.25rem;">
+    <div>
+      <div style="display: flex; align-items: center; gap: 0.65rem; margin-bottom: 0.25rem;">
+        <span style="font-size: 1.6rem;">👑</span>
+        <h1 style="font-size: 1.6rem; font-weight: 900; color: #fff; margin: 0; letter-spacing: -0.02em;">
+          Центр управления VPN live-dev
+        </h1>
+        <span class="status-pill pill-cyan" style="font-size: 0.72rem; padding: 0.2rem 0.6rem;">
+          ● СИСТЕМА ОНЛАЙН
+        </span>
+      </div>
+      <p style="font-size: 0.85rem; color: var(--text-dim); margin: 0;">
+        Мониторинг пользователей, расхода трафика, телеметрия разрывов, управление балансом и мгновенный перевыпуск ключей.
+      </p>
+    </div>
+
+    <!-- Quick Global Action Buttons -->
+    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+      <button type="button" id="btn-sync-all-keys" class="btn btn-secondary" style="font-size: 0.82rem; padding: 0.55rem 0.95rem; border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
+        🔄 Синхронизировать все ноды
+      </button>
+
+      <button type="button" id="btn-ping-all-servers" class="btn btn-secondary" style="font-size: 0.82rem; padding: 0.55rem 0.95rem; border-color: rgba(16, 185, 129, 0.4); color: #34d399;">
+        ⚡ Проверить пинги серверов
+      </button>
+
+      <a href="/{{ admin_path }}/django/" class="btn btn-secondary" style="font-size: 0.82rem; padding: 0.55rem 0.95rem;" title="Открыть стандартную базу моделей Django">
+        🗄️ Django База
+      </a>
+
+      <a href="{% url 'dashboard' %}" class="btn btn-secondary" style="font-size: 0.82rem; padding: 0.55rem 0.95rem;">
+        &larr; Личный кабинет
+      </a>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       2. TOP KPI CARDS
+       ========================================== -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1.75rem;">
+    <!-- Card 1: Total Users -->
+    <div class="glass-card" style="padding: 1.15rem; background: rgba(18, 22, 34, 0.85); border-left: 4px solid #38bdf8;">
+      <div style="font-size: 0.76rem; font-weight: 700; text-transform: uppercase; color: var(--text-dim); letter-spacing: 0.05em;">
+        👥 Всего абонентов
+      </div>
+      <div style="font-size: 1.85rem; font-weight: 900; color: #fff; margin: 0.35rem 0 0.1rem 0;">
+        {{ total_users }}
+      </div>
+      <div style="font-size: 0.75rem; color: #38bdf8;">
+        Баланс всех аккаунтов: <strong>{{ total_balance_sum|floatformat:1 }} ₽</strong>
+      </div>
+    </div>
+
+    <!-- Card 2: Active vs Expired -->
+    <div class="glass-card" style="padding: 1.15rem; background: rgba(18, 22, 34, 0.85); border-left: 4px solid #34d399;">
+      <div style="font-size: 0.76rem; font-weight: 700; text-transform: uppercase; color: var(--text-dim); letter-spacing: 0.05em;">
+        ⚡ Активные подписки
+      </div>
+      <div style="font-size: 1.85rem; font-weight: 900; color: #34d399; margin: 0.35rem 0 0.1rem 0;">
+        {{ active_users }}
+      </div>
+      <div style="font-size: 0.75rem; color: var(--text-muted);">
+        Закончился доступ: <strong style="color: #f87171;">{{ expired_users }}</strong>
+      </div>
+    </div>
+
+    <!-- Card 3: Traffic Consumed -->
+    <div class="glass-card" style="padding: 1.15rem; background: rgba(18, 22, 34, 0.85); border-left: 4px solid #a78bfa;">
+      <div style="font-size: 0.76rem; font-weight: 700; text-transform: uppercase; color: var(--text-dim); letter-spacing: 0.05em;">
+        📊 Общий расход трафика
+      </div>
+      <div style="font-size: 1.85rem; font-weight: 900; color: #c4b5fd; margin: 0.35rem 0 0.1rem 0;">
+        {{ total_traffic_gb }} <span style="font-size: 1rem; color: var(--text-dim);">ГБ</span>
+      </div>
+      <div style="font-size: 0.75rem; color: var(--text-muted);">
+        Суммарно со всех 4 серверов
+      </div>
+    </div>
+
+    <!-- Card 4: VPN Servers Online -->
+    <div class="glass-card" style="padding: 1.15rem; background: rgba(18, 22, 34, 0.85); border-left: 4px solid #10b981;">
+      <div style="font-size: 0.76rem; font-weight: 700; text-transform: uppercase; color: var(--text-dim); letter-spacing: 0.05em;">
+        🌍 VPN Серверы и Ноды
+      </div>
+      <div style="font-size: 1.85rem; font-weight: 900; color: #10b981; margin: 0.35rem 0 0.1rem 0;">
+        {{ online_servers }} / {{ servers|length }}
+      </div>
+      <div style="font-size: 0.75rem; color: #34d399;">
+        NL (1 Gbps) • SE • FR • BY
+      </div>
+    </div>
+
+    <!-- Card 5: Disconnects / Stalls in 24h -->
+    <div class="glass-card" style="padding: 1.15rem; background: rgba(18, 22, 34, 0.85); border-left: 4px solid {% if disconnects_24h > 0 %}#f59e0b{% else %}#10b981{% endif %};">
+      <div style="font-size: 0.76rem; font-weight: 700; text-transform: uppercase; color: var(--text-dim); letter-spacing: 0.05em;">
+        ⚠️ Разрывы / дропы (24ч)
+      </div>
+      <div style="font-size: 1.85rem; font-weight: 900; color: {% if disconnects_24h > 0 %}#fbbf24{% else %}#34d399{% endif %}; margin: 0.35rem 0 0.1rem 0;">
+        {{ disconnects_24h }}
+      </div>
+      <div style="font-size: 0.75rem; color: var(--text-muted);">
+        {% if disconnects_24h == 0 %}Все каналы стабильны{% else %}Зафиксированы фильтрации ТСПУ{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       3. SERVERS HEALTH & PING MONITOR
+       ========================================== -->
+  <div class="glass-card" style="margin-bottom: 1.75rem; padding: 1.25rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+      <div style="display: flex; align-items: center; gap: 0.5rem;">
+        <span style="font-size: 1.25rem;">📡</span>
+        <h3 style="font-size: 1.1rem; font-weight: 800; color: #fff; margin: 0;">
+          Статистика пинга и доступности нод (Телеметрия из Москвы AS210644)
+        </h3>
+      </div>
+      <span style="font-size: 0.75rem; color: var(--text-dim);">
+        Автоматический мониторинг ТСПУ и фильтраций РКН
+      </span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.75rem;" id="servers-grid-container">
+      {% for s in servers %}
+        <div class="glass-card" id="server-card-{{ s.id }}" style="padding: 0.9rem 1rem; background: rgba(255,255,255,0.02); border: 1px solid var(--border-subtle); border-radius: 10px;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.4rem;">
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <span style="font-size: 1.4rem;">{{ s.flag }}</span>
+              <div>
+                <strong style="color: #fff; font-size: 0.9rem; display: block;">{{ s.clean_name }}</strong>
+                <span style="font-size: 0.72rem; color: var(--text-dim); font-family: var(--font-mono);">{{ s.ip }}:{{ s.port }}</span>
+              </div>
+            </div>
+            <span class="status-pill {% if s.ping_ms < 50 %}pill-emerald{% elif s.ping_ms < 150 %}pill-amber{% else %}pill-red{% endif %}" id="srv-ping-{{ s.id }}" style="font-size: 0.75rem; font-weight: 800;">
+              {{ s.ping_ms }} ms
+            </span>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem; padding-top: 0.45rem; border-top: 1px solid rgba(255,255,255,0.04);">
+            <span>
+              Статус: 
+              <strong style="color: {% if s.health_status == 'online' %}#34d399{% elif s.health_status == 'degraded' %}#fbbf24{% else %}#f87171{% endif %};" id="srv-status-{{ s.id }}">
+                {% if s.health_status == 'online' %}Онлайн (ОК){% elif s.health_status == 'degraded' %}Замедлен{% else %}Блок РКН{% endif %}
+              </strong>
+            </span>
+            <span>
+              Нагрузка: <strong style="color: #fff;" id="srv-load-{{ s.id }}">{{ s.load_percent }}%</strong>
+            </span>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ==========================================
+       4. USERS MANAGEMENT MASTER TABLE
+       ========================================== -->
+  <div class="glass-card" style="margin-bottom: 2rem; padding: 1.25rem;">
+    <!-- Controls Header: Search & Filter Tabs -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
+      <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+        <h3 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin: 0;">
+          Управление абонентами ({{ total_users }})
+        </h3>
+        <!-- Filter Tabs -->
+        <div style="display: inline-flex; background: rgba(0,0,0,0.3); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 0.2rem;">
+          <button type="button" class="btn-filter-tab active" data-filter="all" style="padding: 0.35rem 0.75rem; font-size: 0.75rem; font-weight: 700; border-radius: 6px; border: none; background: rgba(255,255,255,0.12); color: #fff; cursor: pointer;">
+            Все ({{ total_users }})
+          </button>
+          <button type="button" class="btn-filter-tab" data-filter="active" style="padding: 0.35rem 0.75rem; font-size: 0.75rem; font-weight: 600; border-radius: 6px; border: none; background: transparent; color: var(--text-muted); cursor: pointer;">
+            Активные ({{ active_users }})
+          </button>
+          <button type="button" class="btn-filter-tab" data-filter="expired" style="padding: 0.35rem 0.75rem; font-size: 0.75rem; font-weight: 600; border-radius: 6px; border: none; background: transparent; color: var(--text-muted); cursor: pointer;">
+            Закончились ({{ expired_users }})
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Search Input -->
+      <div style="min-width: 280px; flex: 0.5;">
+        <input type="text" id="user-search-input" class="form-input" placeholder="🔍 Поиск по логину, email, Telegram..." style="font-size: 0.85rem; padding: 0.5rem 0.85rem;">
+      </div>
+    </div>
+
+    <!-- Table Responsive Wrapper -->
+    <div style="overflow-x: auto;">
+      <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem;">
+        <thead>
+          <tr style="border-bottom: 2px solid var(--border-subtle); color: var(--text-dim); text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.05em;">
+            <th style="padding: 0.75rem 0.5rem;">Абонент</th>
+            <th style="padding: 0.75rem 0.5rem;">Доступ & Дни</th>
+            <th style="padding: 0.75rem 0.5rem;">Трафик</th>
+            <th style="padding: 0.75rem 0.5rem;">Онлайн & Гаджеты</th>
+            <th style="padding: 0.75rem 0.5rem;">Сайты / Обход</th>
+            <th style="padding: 0.75rem 0.5rem; text-align: right;">Управление</th>
+          </tr>
+        </thead>
+        <tbody id="users-table-body">
+          {% for item in users_data %}
+            <tr class="user-row" 
+                data-user-id="{{ item.user.id }}" 
+                data-username="{{ item.user.username|lower }}" 
+                data-email="{{ item.user.email|lower }}" 
+                data-tg="{{ item.user.telegram_username|default:''|lower }}" 
+                data-active="{{ item.has_active_sub|yesno:'true,false' }}"
+                style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); transition: background 0.15s ease;">
+              
+              <!-- 1. User Identity -->
+              <td style="padding: 0.85rem 0.5rem; vertical-align: middle;">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                  <div style="width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, rgba(6,182,212,0.2), rgba(139,92,246,0.2)); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; font-size: 0.85rem; flex-shrink: 0;">
+                    {{ item.user.username|slice:":1"|upper }}
+                  </div>
+                  <div>
+                    <div style="display: flex; align-items: center; gap: 0.35rem;">
+                      <strong style="color: #fff; font-size: 0.92rem;">{{ item.user.username }}</strong>
+                      {% if item.user.is_superuser %}
+                        <span class="status-pill pill-amber" style="font-size: 0.65rem; padding: 0.1rem 0.4rem;">Админ</span>
+                      {% endif %}
+                      {% if not item.user.is_active %}
+                        <span class="status-pill pill-red" style="font-size: 0.65rem; padding: 0.1rem 0.4rem;">Бан</span>
+                      {% endif %}
+                    </div>
+                    <div style="font-size: 0.74rem; color: var(--text-dim); margin-top: 0.15rem;">
+                      {% if item.user.telegram_username %}
+                        <a href="https://t.me/{{ item.user.telegram_username }}" target="_blank" style="color: #38bdf8; text-decoration: none; font-weight: 600;">
+                          ✈️ @{{ item.user.telegram_username }}
+                        </a>
+                      {% elif item.user.telegram_id %}
+                        <span style="color: #38bdf8;">✈️ ID: {{ item.user.telegram_id }}</span>
+                      {% else %}
+                        <span style="color: var(--text-dim);">Без Telegram</span>
+                      {% endif %}
+                      • <span style="font-family: var(--font-mono);">{{ item.user.email }}</span>
+                    </div>
+                  </div>
+                </div>
+              </td>
+
+              <!-- 2. Days Left & Balance -->
+              <td style="padding: 0.85rem 0.5rem; vertical-align: middle;">
+                <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                  <div style="display: flex; align-items: center; gap: 0.4rem;">
+                    <span id="badge-days-{{ item.user.id }}" class="status-pill {% if item.days_left > 7 %}pill-emerald{% elif item.days_left > 0 %}pill-amber{% else %}pill-red{% endif %}" style="font-weight: 800; font-size: 0.78rem; padding: 0.2rem 0.55rem;">
+                      {% if item.days_left > 0 %}{{ item.days_left }} дн.{% else %}0 дн. (Истёк){% endif %}
+                    </span>
+                    <strong style="color: #fff; font-size: 0.85rem;">
+                      <span id="val-balance-{{ item.user.id }}">{{ item.user.balance }}</span> ₽
+                    </strong>
+                  </div>
+
+                  <!-- Quick +Days Pills -->
+                  <div style="display: flex; gap: 0.25rem; margin-top: 0.15rem;">
+                    <button type="button" class="btn-quick-add-days" data-user-id="{{ item.user.id }}" data-days="3" style="font-size: 0.68rem; padding: 0.15rem 0.35rem; border-radius: 4px; border: 1px solid rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.1); color: #34d399; cursor: pointer;">
+                      +3д
+                    </button>
+                    <button type="button" class="btn-quick-add-days" data-user-id="{{ item.user.id }}" data-days="7" style="font-size: 0.68rem; padding: 0.15rem 0.35rem; border-radius: 4px; border: 1px solid rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.1); color: #34d399; cursor: pointer;">
+                      +7д
+                    </button>
+                    <button type="button" class="btn-quick-add-days" data-user-id="{{ item.user.id }}" data-days="10" style="font-size: 0.68rem; padding: 0.15rem 0.35rem; border-radius: 4px; border: 1px solid rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.1); color: #38bdf8; cursor: pointer;">
+                      +10д
+                    </button>
+                    <button type="button" class="btn-quick-add-days" data-user-id="{{ item.user.id }}" data-days="30" style="font-size: 0.68rem; padding: 0.15rem 0.35rem; border-radius: 4px; border: 1px solid rgba(139, 92, 246, 0.4); background: rgba(139, 92, 246, 0.1); color: #c4b5fd; cursor: pointer;">
+                      +30д
+                    </button>
+                    <button type="button" class="btn-open-balance-modal" data-user-id="{{ item.user.id }}" data-username="{{ item.user.username }}" data-balance="{{ item.user.balance }}" style="font-size: 0.68rem; padding: 0.15rem 0.35rem; border-radius: 4px; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.05); color: var(--text-dim); cursor: pointer;" title="Задать произвольный баланс">
+                      ✏️
+                    </button>
+                  </div>
+                </div>
+              </td>
+
+              <!-- 3. Traffic Consumed -->
+              <td style="padding: 0.85rem 0.5rem; vertical-align: middle;">
+                <div style="font-size: 0.82rem; font-weight: 700; color: #fff; margin-bottom: 0.25rem;">
+                  {{ item.traffic_display }} <span style="font-size: 0.72rem; color: var(--text-dim);">/ {{ item.key.traffic_limit_gb|default:150 }} ГБ</span>
+                </div>
+                <div style="width: 100px; height: 5px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden;">
+                  <div style="width: {{ item.traffic_percent }}%; height: 100%; background: linear-gradient(90deg, #06b6d4, #10b981); border-radius: 99px;"></div>
+                </div>
+              </td>
+
+              <!-- 4. Online & Devices -->
+              <td style="padding: 0.85rem 0.5rem; vertical-align: middle;">
+                <div style="font-size: 0.78rem; color: #fff;">
+                  {% if item.last_active %}
+                    {{ item.last_active|date:"d.m H:i" }}
+                  {% else %}
+                    <span style="color: var(--text-dim);">Не заходил</span>
+                  {% endif %}
+                </div>
+                <div style="font-size: 0.75rem; color: var(--text-dim); margin-top: 0.2rem; display: flex; align-items: center; gap: 0.3rem;">
+                  <span>Устройства:</span>
+                  {% for icon in item.device_icons %}
+                    <span>{{ icon }}</span>
+                  {% endfor %}
+                </div>
+              </td>
+
+              <!-- 5. Sites & Direct Routing Rules -->
+              <td style="padding: 0.85rem 0.5rem; vertical-align: middle;">
+                <button type="button" class="btn btn-secondary btn-user-details" data-user-id="{{ item.user.id }}" style="font-size: 0.75rem; padding: 0.35rem 0.65rem; border-color: rgba(167, 139, 250, 0.4); color: #c4b5fd;">
+                  🔍 Сайты и логи
+                </button>
+                <div style="font-size: 0.68rem; color: #34d399; margin-top: 0.2rem;">
+                  ✓ РФ/РБ напрямую ({{ item.direct_zones|join:", " }})
+                </div>
+              </td>
+
+              <!-- 6. Management Actions -->
+              <td style="padding: 0.85rem 0.5rem; vertical-align: middle; text-align: right;">
+                <div style="display: inline-flex; align-items: center; gap: 0.35rem;">
+                  <!-- Reissue Key & Certificate Button -->
+                  <button type="button" class="btn btn-primary btn-reissue-key" data-user-id="{{ item.user.id }}" data-username="{{ item.user.username }}" style="font-size: 0.75rem; padding: 0.35rem 0.65rem; font-weight: 700; white-space: nowrap;" title="Сгенерировать новый UUID ключа и обновить конфиг во всех 3X-UI панелях">
+                    ⚡ Перевыпустить
+                  </button>
+
+                  <!-- Reset Devices -->
+                  <button type="button" class="btn btn-secondary btn-reset-devices" data-user-id="{{ item.user.id }}" data-username="{{ item.user.username }}" style="font-size: 0.75rem; padding: 0.35rem 0.5rem;" title="Сбросить привязку устройств">
+                    📱
+                  </button>
+
+                  <!-- Toggle Ban/Active -->
+                  {% if not item.user.is_superuser %}
+                    <button type="button" class="btn btn-secondary btn-toggle-active" data-user-id="{{ item.user.id }}" data-username="{{ item.user.username }}" data-active="{{ item.user.is_active|yesno:'1,0' }}" style="font-size: 0.75rem; padding: 0.35rem 0.5rem; color: {% if item.user.is_active %}#f87171{% else %}#34d399{% endif %}; border-color: {% if item.user.is_active %}rgba(239,68,68,0.4){% else %}rgba(16,185,129,0.4){% endif %};" title="{% if item.user.is_active %}Заблокировать{% else %}Разблокировать{% endif %}">
+                      {% if item.user.is_active %}🚫{% else %}✓{% endif %}
+                    </button>
+                  {% endif %}
+                </div>
+              </td>
+
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       5. TELEMETRY & DISCONNECTS MONITOR
+       ========================================== -->
+  <div class="glass-card" style="margin-bottom: 2rem; padding: 1.25rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+      <div style="display: flex; align-items: center; gap: 0.5rem;">
+        <span style="font-size: 1.3rem;">📉</span>
+        <h3 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin: 0;">
+          Монитор разрывов и инцидентов («Где у них разрывы бывают»)
+        </h3>
+      </div>
+      <span class="status-pill pill-amber" style="font-size: 0.75rem;">
+        Живой лог событий
+      </span>
+    </div>
+
+    <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.45; margin-bottom: 1rem;">
+      Сюда в реальном времени стекаются данные о дропе пакетов (отправлено > 5 КБ, принято 0 КБ), устаревших конфигах в приложении INCY, жалобах пользователей и автоматических переключениях на резервные ноды:
+    </p>
+
+    <div style="overflow-x: auto;">
+      <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.82rem;">
+        <thead>
+          <tr style="border-bottom: 2px solid var(--border-subtle); color: var(--text-dim); text-transform: uppercase; font-size: 0.7rem;">
+            <th style="padding: 0.6rem 0.5rem;">Время</th>
+            <th style="padding: 0.6rem 0.5rem;">Абонент</th>
+            <th style="padding: 0.6rem 0.5rem;">Сервер</th>
+            <th style="padding: 0.6rem 0.5rem;">Тип события</th>
+            <th style="padding: 0.6rem 0.5rem;">Трафик</th>
+            <th style="padding: 0.6rem 0.5rem;">Подробности / Диагноз</th>
+            <th style="padding: 0.6rem 0.5rem; text-align: right;">Действие</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in incident_logs %}
+            <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
+              <td style="padding: 0.7rem 0.5rem; color: var(--text-dim); white-space: nowrap;">
+                {{ log.created_at|date:"d.m H:i:s" }}
+              </td>
+              <td style="padding: 0.7rem 0.5rem;">
+                <strong style="color: #fff;">{{ log.user.username }}</strong>
+                {% if log.user.telegram_username %}
+                  <span style="color: #38bdf8; font-size: 0.74rem;">(@{{ log.user.telegram_username }})</span>
+                {% endif %}
+              </td>
+              <td style="padding: 0.7rem 0.5rem; white-space: nowrap;">
+                {% if log.server %}
+                  <span>{{ log.server.flag }} {{ log.server.clean_name }}</span>
+                {% else %}
+                  <span style="color: var(--text-dim);">—</span>
+                {% endif %}
+              </td>
+              <td style="padding: 0.7rem 0.5rem;">
+                {% if log.event_type == 'traffic_stall' %}
+                  <span class="status-pill pill-red" style="font-size: 0.7rem; padding: 0.15rem 0.45rem;">🔴 Дроп пакетов</span>
+                {% elif log.event_type == 'stale_config' %}
+                  <span class="status-pill pill-amber" style="font-size: 0.7rem; padding: 0.15rem 0.45rem;">🟡 Старый конфиг</span>
+                {% elif log.event_type == 'complaint' %}
+                  <span class="status-pill pill-amber" style="font-size: 0.7rem; padding: 0.15rem 0.45rem;">⚠️ Жалоба абонента</span>
+                {% elif log.event_type == 'server_failover' %}
+                  <span class="status-pill pill-cyan" style="font-size: 0.7rem; padding: 0.15rem 0.45rem;">🔄 Перевыпуск / Фейловер</span>
+                {% else %}
+                  <span class="status-pill" style="font-size: 0.7rem;">{{ log.get_event_type_display }}</span>
+                {% endif %}
+              </td>
+              <td style="padding: 0.7rem 0.5rem; font-family: var(--font-mono); font-size: 0.75rem; white-space: nowrap;">
+                ↑ {{ log.up_display }} / ↓ {{ log.down_display }}
+              </td>
+              <td style="padding: 0.7rem 0.5rem; color: var(--text-muted); font-size: 0.78rem;">
+                {{ log.details|truncatechars:90 }}
+                {% if log.ip_address %}
+                  <span style="color: var(--text-dim); display: block; font-size: 0.7rem;">IP: {{ log.ip_address }}</span>
+                {% endif %}
+              </td>
+              <td style="padding: 0.7rem 0.5rem; text-align: right;">
+                <button type="button" class="btn btn-primary btn-reissue-key" data-user-id="{{ log.user.id }}" data-username="{{ log.user.username }}" style="font-size: 0.72rem; padding: 0.25rem 0.55rem; white-space: nowrap;">
+                  ⚡ Перевыпустить
+                </button>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="7" style="padding: 1.5rem; text-align: center; color: var(--text-dim);">
+                🎉 За последние 7 дней не зафиксировано ни одного разрыва или зависания трафика!
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       6. GLOBAL RECENT VISITED DOMAINS FEED
+       ========================================== -->
+  {% if recent_domains %}
+  <div class="glass-card" style="margin-bottom: 2rem; padding: 1.25rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+      <div style="display: flex; align-items: center; gap: 0.5rem;">
+        <span style="font-size: 1.25rem;">🌐</span>
+        <h3 style="font-size: 1.1rem; font-weight: 800; color: #fff; margin: 0;">
+          Последние целевые сайты абонентов через VPN-туннель (Xray Access Log)
+        </h3>
+      </div>
+      <span class="status-pill pill-violet" style="font-size: 0.72rem;">Живой перехват SNI</span>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 0.45rem;">
+      {% for d in recent_domains %}
+        <span style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 0.25rem 0.55rem; font-size: 0.75rem; color: #e2e8f0; display: inline-flex; align-items: center; gap: 0.35rem;">
+          <strong style="color: #38bdf8;">{{ d.domain }}</strong>
+          {% if d.email %}
+            <span style="font-size: 0.68rem; color: var(--text-dim);">({{ d.email }})</span>
+          {% endif %}
+          <span style="font-size: 0.65rem; color: #6ee7b7;">{{ d.time }}</span>
+        </span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- ==========================================
+     MODALS
+     ========================================== -->
+
+<!-- Modal: User Detailed Diagnostics, Sites & Logs -->
+<div class="modal-overlay" id="user-details-modal">
+  <div class="modal-body" style="max-width: 650px; max-height: 90vh; overflow-y: auto; padding: 1.75rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+      <div style="display: flex; align-items: center; gap: 0.6rem;">
+        <span style="font-size: 1.4rem;">🔍</span>
+        <div>
+          <h3 style="font-size: 1.2rem; font-weight: 800; color: #fff; margin: 0;" id="modal-user-title">
+            Диагностика пользователя
+          </h3>
+          <span style="font-size: 0.75rem; color: var(--text-dim);" id="modal-user-subtitle">
+            Загрузка данных...
+          </span>
+        </div>
+      </div>
+      <button type="button" class="btn btn-secondary modal-close" style="padding: 0.35rem 0.65rem;">✕</button>
+    </div>
+
+    <!-- User Key URLs & Deeplinks -->
+    <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 0.85rem; margin-bottom: 1rem;">
+      <div style="font-size: 0.78rem; font-weight: 700; color: #fff; margin-bottom: 0.4rem;">
+        🔑 Ключи подключения (INCY):
+      </div>
+      <div style="display: flex; gap: 0.4rem; margin-bottom: 0.4rem;">
+        <input type="text" id="modal-sub-url" readonly class="form-input" style="font-size: 0.75rem; font-family: var(--font-mono);">
+        <button type="button" class="btn btn-secondary" id="btn-copy-modal-sub" style="font-size: 0.75rem;">📋 Подписка</button>
+      </div>
+      <div style="display: flex; gap: 0.4rem;">
+        <input type="text" id="modal-vless-url" readonly class="form-input" style="font-size: 0.75rem; font-family: var(--font-mono);">
+        <button type="button" class="btn btn-secondary" id="btn-copy-modal-vless" style="font-size: 0.75rem;">📋 VLESS</button>
+      </div>
+    </div>
+
+    <!-- Visited Sites / Domains Section -->
+    <div style="background: rgba(56, 189, 248, 0.05); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 10px; padding: 0.85rem; margin-bottom: 1rem;">
+      <div style="font-size: 0.82rem; font-weight: 700; color: #38bdf8; margin-bottom: 0.35rem;">
+        🌐 Сайты, на которые заходил абонент:
+      </div>
+      <div id="modal-visited-domains-list" style="display: flex; flex-wrap: wrap; gap: 0.35rem; font-size: 0.75rem;">
+        <span style="color: var(--text-dim);">Загрузка сайтов...</span>
+      </div>
+    </div>
+
+    <!-- Direct Whitelist & Proxy Rules -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem;">
+      <div style="background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 10px; padding: 0.75rem;">
+        <div style="font-size: 0.78rem; font-weight: 700; color: #34d399; margin-bottom: 0.25rem;">
+          🟢 Напрямую (без VPN):
+        </div>
+        <div id="modal-direct-rules" style="font-size: 0.75rem; color: var(--text-muted);">
+          Зоны: .ru, .by, .kz, .рф
+        </div>
+      </div>
+
+      <div style="background: rgba(139, 92, 246, 0.05); border: 1px solid rgba(139, 92, 246, 0.25); border-radius: 10px; padding: 0.75rem;">
+        <div style="font-size: 0.78rem; font-weight: 700; color: #c4b5fd; margin-bottom: 0.25rem;">
+          🚀 Строго через VPN:
+        </div>
+        <div id="modal-proxy-rules" style="font-size: 0.75rem; color: var(--text-muted);">
+          Все заблокированные ресурсы
+        </div>
+      </div>
+    </div>
+
+    <!-- Connected Devices List -->
+    <div style="margin-bottom: 1.25rem;">
+      <div style="font-size: 0.8rem; font-weight: 700; color: #fff; margin-bottom: 0.4rem;">
+        📱 Привязанные устройства:
+      </div>
+      <div id="modal-devices-list" style="display: flex; flex-direction: column; gap: 0.4rem;">
+        <span style="color: var(--text-dim); font-size: 0.78rem;">Нет подключенных устройств</span>
+      </div>
+    </div>
+
+    <button type="button" class="btn btn-secondary btn-block modal-close">Закрыть</button>
+  </div>
+</div>
+
+<!-- Modal: Custom Balance Edit -->
+<div class="modal-overlay" id="custom-balance-modal">
+  <div class="modal-body" style="max-width: 420px; padding: 1.5rem;">
+    <h3 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem;">
+      Изменить баланс пользователя
+    </h3>
+    <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1rem;">
+      Пользователь: <strong id="balance-modal-username" style="color: #38bdf8;"></strong>
+    </p>
+
+    <div style="margin-bottom: 1rem;">
+      <label style="font-size: 0.78rem; color: var(--text-dim); display: block; margin-bottom: 0.35rem;">
+        Новая сумма баланса (в рублях):
+      </label>
+      <input type="number" step="0.01" id="balance-modal-input" class="form-input" style="font-size: 1.1rem; font-weight: 700;">
+    </div>
+
+    <input type="hidden" id="balance-modal-user-id">
+
+    <div style="display: flex; gap: 0.5rem;">
+      <button type="button" class="btn btn-secondary modal-close" style="flex: 1;">Отмена</button>
+      <button type="button" id="btn-save-custom-balance" class="btn btn-primary" style="flex: 1.5; font-weight: 700;">
+        💾 Сохранить
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+  // Toast notification helper
+  function showAdminToast(msg) {
+    let toast = document.getElementById('toast-notification');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'toast-notification';
+      document.body.appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2600);
+  }
+
+  // ==========================================
+  // 1. LIVE SEARCH & FILTER TABS
+  // ==========================================
+  const searchInput = document.getElementById('user-search-input');
+  const filterTabs = document.querySelectorAll('.btn-filter-tab');
+  const userRows = document.querySelectorAll('.user-row');
+
+  let currentFilter = 'all';
+
+  function applyFilters() {
+    const q = (searchInput?.value || '').toLowerCase().trim();
+
+    userRows.forEach(row => {
+      const username = row.getAttribute('data-username') || '';
+      const email = row.getAttribute('data-email') || '';
+      const tg = row.getAttribute('data-tg') || '';
+      const isActive = row.getAttribute('data-active') === 'true';
+
+      const matchesQuery = !q || username.includes(q) || email.includes(q) || tg.includes(q);
+
+      let matchesFilter = true;
+      if (currentFilter === 'active') matchesFilter = isActive;
+      if (currentFilter === 'expired') matchesFilter = !isActive;
+
+      row.style.display = (matchesQuery && matchesFilter) ? '' : 'none';
+    });
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener('input', applyFilters);
+  }
+
+  filterTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      filterTabs.forEach(t => {
+        t.classList.remove('active');
+        t.style.background = 'transparent';
+        t.style.color = 'var(--text-muted)';
+      });
+      tab.classList.add('active');
+      tab.style.background = 'rgba(255,255,255,0.12)';
+      tab.style.color = '#fff';
+      currentFilter = tab.getAttribute('data-filter');
+      applyFilters();
+    });
+  });
+
+  // ==========================================
+  // 2. QUICK ADD DAYS (+3, +7, +10, +30)
+  // ==========================================
+  document.querySelectorAll('.btn-quick-add-days').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const userId = btn.getAttribute('data-user-id');
+      const days = btn.getAttribute('data-days');
+
+      btn.disabled = true;
+      const origText = btn.textContent;
+      btn.textContent = '...';
+
+      try {
+        const res = await fetch(`/{{ admin_path }}/users/${userId}/add-days/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ days: parseInt(days) })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showAdminToast(`✓ ${data.message}`);
+          // Update UI live
+          const balanceEl = document.getElementById(`val-balance-${userId}`);
+          if (balanceEl) balanceEl.textContent = data.new_balance;
+
+          const daysBadge = document.getElementById(`badge-days-${userId}`);
+          if (daysBadge) {
+            daysBadge.textContent = `${data.days_left} дн.`;
+            daysBadge.className = 'status-pill ' + (data.days_left > 7 ? 'pill-emerald' : 'pill-amber');
+          }
+
+          const row = document.querySelector(`.user-row[data-user-id="${userId}"]`);
+          if (row) row.setAttribute('data-active', 'true');
+        } else {
+          showAdminToast(`⚠️ Ошибка: ${data.error || 'Не удалось начислить'}`);
+        }
+      } catch (e) {
+        showAdminToast('Ошибка сети');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    });
+  });
+
+  // ==========================================
+  // 3. REISSUE KEY & CERTIFICATES (1-CLICK)
+  // ==========================================
+  document.querySelectorAll('.btn-reissue-key').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const userId = btn.getAttribute('data-user-id');
+      const uname = btn.getAttribute('data-username');
+
+      if (!confirm(`Вы действительно хотите перевыпустить ключ и сертификат для ${uname}? Это обновит конфиг на всех серверах.`)) {
+        return;
+      }
+
+      btn.disabled = true;
+      const origText = btn.innerHTML;
+      btn.innerHTML = '⚡ Обновляю...';
+
+      try {
+        const res = await fetch(`/{{ admin_path }}/users/${userId}/reissue-key/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await res.json();
+        if (data.success) {
+          showAdminToast(`✓ ${data.message}`);
+          alert(`✅ Сертификат и ключ для ${uname} успешно перевыпущены!\n\nНовый UUID: ${data.new_uuid}\nСинхронизировано серверов: ${data.synced_nodes}\n\nПриложение INCY у абонента обновит ключ при следующем опросе автоматически.`);
+        } else {
+          showAdminToast(`⚠️ Ошибка: ${data.error || 'Ошибка перевыпуска'}`);
+        }
+      } catch (e) {
+        showAdminToast('Ошибка соединения');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origText;
+      }
+    });
+  });
+
+  // ==========================================
+  // 4. RESET DEVICES
+  // ==========================================
+  document.querySelectorAll('.btn-reset-devices').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const userId = btn.getAttribute('data-user-id');
+      const uname = btn.getAttribute('data-username');
+      if (!confirm(`Сбросить все привязанные устройства пользователя ${uname}?`)) return;
+
+      try {
+        const res = await fetch(`/{{ admin_path }}/users/${userId}/reset-devices/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await res.json();
+        if (data.success) {
+          showAdminToast(`✓ ${data.message}`);
+        }
+      } catch (e) {
+        showAdminToast('Ошибка сети');
+      }
+    });
+  });
+
+  // ==========================================
+  // 5. TOGGLE BAN / ACTIVE
+  // ==========================================
+  document.querySelectorAll('.btn-toggle-active').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const userId = btn.getAttribute('data-user-id');
+      const uname = btn.getAttribute('data-username');
+      const isCurrentlyActive = btn.getAttribute('data-active') === '1';
+      const actionWord = isCurrentlyActive ? 'заблокировать' : 'активировать';
+
+      if (!confirm(`Вы хотите ${actionWord} пользователя ${uname}?`)) return;
+
+      try {
+        const res = await fetch(`/{{ admin_path }}/users/${userId}/toggle-active/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await res.json();
+        if (data.success) {
+          showAdminToast(`✓ ${data.message}`);
+          setTimeout(() => location.reload(), 600);
+        }
+      } catch (e) {
+        showAdminToast('Ошибка сети');
+      }
+    });
+  });
+
+  // ==========================================
+  // 6. SYNC ALL KEYS GLOBALLY
+  // ==========================================
+  const syncAllBtn = document.getElementById('btn-sync-all-keys');
+  if (syncAllBtn) {
+    syncAllBtn.addEventListener('click', async () => {
+      syncAllBtn.disabled = true;
+      syncAllBtn.textContent = '🔄 Синхронизирую...';
+      try {
+        const res = await fetch('/{{ admin_path }}/sync-all-keys/', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          showAdminToast(`✓ ${data.message}`);
+        } else {
+          showAdminToast('Ошибка синхронизации');
+        }
+      } catch (e) {
+        showAdminToast('Ошибка сети');
+      } finally {
+        syncAllBtn.disabled = false;
+        syncAllBtn.textContent = '🔄 Синхронизировать все ноды';
+      }
+    });
+  }
+
+  // ==========================================
+  // 7. PING ALL SERVERS
+  // ==========================================
+  const pingAllBtn = document.getElementById('btn-ping-all-servers');
+  if (pingAllBtn) {
+    pingAllBtn.addEventListener('click', async () => {
+      pingAllBtn.disabled = true;
+      pingAllBtn.textContent = '⚡ Проверяю пинг...';
+      try {
+        const res = await fetch('/{{ admin_path }}/ping-servers/', { method: 'POST' });
+        const data = await res.json();
+        if (data.success && data.servers) {
+          data.servers.forEach(s => {
+            const pingEl = document.getElementById(`srv-ping-${s.id}`);
+            if (pingEl) {
+              pingEl.textContent = `${s.ping_ms} ms`;
+              pingEl.className = 'status-pill ' + (s.ping_ms < 50 ? 'pill-emerald' : (s.ping_ms < 150 ? 'pill-amber' : 'pill-red'));
+            }
+            const statusEl = document.getElementById(`srv-status-${s.id}`);
+            if (statusEl) {
+              statusEl.textContent = s.health_status === 'online' ? 'Онлайн (ОК)' : (s.health_status === 'degraded' ? 'Замедлен' : 'Блок РКН');
+              statusEl.style.color = s.health_status === 'online' ? '#34d399' : (s.health_status === 'degraded' ? '#fbbf24' : '#f87171');
+            }
+          });
+          showAdminToast(`✓ Проверено ${data.servers.length} серверов!`);
+        }
+      } catch (e) {
+        showAdminToast('Ошибка пинга');
+      } finally {
+        pingAllBtn.disabled = false;
+        pingAllBtn.textContent = '⚡ Проверить пинги серверов';
+      }
+    });
+  }
+
+  // ==========================================
+  // 8. USER DETAILS & DOMAINS MODAL
+  // ==========================================
+  const detailsModal = document.getElementById('user-details-modal');
+  document.querySelectorAll('.btn-user-details').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const userId = btn.getAttribute('data-user-id');
+      if (!detailsModal) return;
+
+      detailsModal.classList.add('active');
+      document.getElementById('modal-user-title').textContent = 'Загрузка...';
+
+      try {
+        const res = await fetch(`/{{ admin_path }}/users/${userId}/details/`);
+        const data = await res.json();
+        if (data.success) {
+          const u = data.user;
+          const k = data.key;
+
+          document.getElementById('modal-user-title').textContent = `${u.username} (Баланс: ${u.balance} ₽ • ${u.days_left} дн.)`;
+          document.getElementById('modal-user-subtitle').textContent = `Email: ${u.email} • Telegram: ${u.telegram_username ? '@' + u.telegram_username : (u.telegram_id || 'нет')}`;
+
+          if (k) {
+            document.getElementById('modal-sub-url').value = k.sub_url;
+            document.getElementById('modal-vless-url').value = k.vless_url;
+
+            document.getElementById('btn-copy-modal-sub').onclick = () => {
+              navigator.clipboard.writeText(k.sub_url);
+              showAdminToast('✓ Ссылка подписки скопирована!');
+            };
+            document.getElementById('btn-copy-modal-vless').onclick = () => {
+              navigator.clipboard.writeText(k.vless_url);
+              showAdminToast('✓ Ключ VLESS скопирован!');
+            };
+
+            const directRulesEl = document.getElementById('modal-direct-rules');
+            if (directRulesEl) {
+              const zones = (k.direct_zones || []).join(', ');
+              const customWl = (k.custom_whitelist || []).join(', ');
+              directRulesEl.innerHTML = `Зоны: <b>.${zones}</b><br>Свои сайты: <i>${customWl || 'нет'}</i>`;
+            }
+
+            const proxyRulesEl = document.getElementById('modal-proxy-rules');
+            if (proxyRulesEl) {
+              const customProxy = (k.custom_proxy || []).join(', ');
+              proxyRulesEl.innerHTML = `Свои сайты строго в VPN: <i>${customProxy || 'нет'}</i>`;
+            }
+          }
+
+          // Visited Domains
+          const domainsContainer = document.getElementById('modal-visited-domains-list');
+          if (domainsContainer) {
+            if (data.domains && data.domains.length > 0) {
+              domainsContainer.innerHTML = data.domains.map(d => `
+                <span style="background: rgba(255,255,255,0.06); padding: 0.2rem 0.5rem; border-radius: 4px; color: #fff;">
+                  <b style="color: #38bdf8;">${d.domain}</b> <span style="font-size: 0.65rem; color: #34d399;">${d.time}</span>
+                </span>
+              `).join('');
+            } else {
+              domainsContainer.innerHTML = '<span style="color: var(--text-dim);">Трафик шёл на стандартные сервисы (YouTube/Instagram) или прямые зоны РФ</span>';
+            }
+          }
+
+          // Devices
+          const devContainer = document.getElementById('modal-devices-list');
+          if (devContainer) {
+            if (data.devices && data.devices.length > 0) {
+              devContainer.innerHTML = data.devices.map(dev => `
+                <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-subtle); border-radius: 6px; padding: 0.45rem 0.65rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem;">
+                  <div>
+                    <strong style="color: #fff;">${dev.device_name}</strong> (${dev.platform})
+                    <div style="font-size: 0.7rem; color: var(--text-dim); font-family: var(--font-mono);">IP: ${dev.ip_address || '—'}</div>
+                  </div>
+                  <span style="font-size: 0.72rem; color: #34d399;">${dev.last_active_at ? dev.last_active_at.substring(0, 16) : '—'}</span>
+                </div>
+              `).join('');
+            } else {
+              devContainer.innerHTML = '<span style="color: var(--text-dim); font-size: 0.78rem;">Нет активных устройств</span>';
+            }
+          }
+
+        }
+      } catch (e) {
+        showAdminToast('Ошибка загрузки данных');
+      }
+    });
+  });
+
+  // ==========================================
+  // 9. CUSTOM BALANCE EDIT MODAL
+  // ==========================================
+  const balanceModal = document.getElementById('custom-balance-modal');
+  const balanceInput = document.getElementById('balance-modal-input');
+  const balanceUserIdInput = document.getElementById('balance-modal-user-id');
+  const balanceUsernameSpan = document.getElementById('balance-modal-username');
+  const saveBalanceBtn = document.getElementById('btn-save-custom-balance');
+
+  document.querySelectorAll('.btn-open-balance-modal').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const userId = btn.getAttribute('data-user-id');
+      const uname = btn.getAttribute('data-username');
+      const balance = btn.getAttribute('data-balance');
+
+      if (balanceUserIdInput) balanceUserIdInput.value = userId;
+      if (balanceUsernameSpan) balanceUsernameSpan.textContent = uname;
+      if (balanceInput) balanceInput.value = parseFloat(balance || 0).toFixed(2);
+      if (balanceModal) balanceModal.classList.add('active');
+    });
+  });
+
+  if (saveBalanceBtn) {
+    saveBalanceBtn.addEventListener('click', async () => {
+      const userId = balanceUserIdInput?.value;
+      const val = balanceInput?.value;
+
+      saveBalanceBtn.disabled = true;
+      saveBalanceBtn.textContent = 'Сохраняю...';
+
+      try {
+        const res = await fetch(`/{{ admin_path }}/users/${userId}/set-balance/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ balance: parseFloat(val) })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showAdminToast(`✓ ${data.message}`);
+          if (balanceModal) balanceModal.classList.remove('active');
+
+          const balanceEl = document.getElementById(`val-balance-${userId}`);
+          if (balanceEl) balanceEl.textContent = data.new_balance;
+
+          const daysBadge = document.getElementById(`badge-days-${userId}`);
+          if (daysBadge) {
+            daysBadge.textContent = `${data.days_left} дн.`;
+            daysBadge.className = 'status-pill ' + (data.days_left > 7 ? 'pill-emerald' : (data.days_left > 0 ? 'pill-amber' : 'pill-red'));
+          }
+        } else {
+          showAdminToast(`⚠️ ${data.error || 'Ошибка'}`);
+        }
+      } catch (e) {
+        showAdminToast('Ошибка сети');
+      } finally {
+        saveBalanceBtn.disabled = false;
+        saveBalanceBtn.textContent = '💾 Сохранить';
+      }
+    });
+  }
+
+});
+</script>
+{% endblock %}

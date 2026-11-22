@@ -380,8 +380,8 @@ class AccountsTestCase(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertFalse(User.objects.filter(username='shortpassuser').exists())
 
-    def test_web_registration_initial_balance_one_day(self):
-        """Web registration awards 1 free day (3.50 ₽) initially."""
+    def test_web_registration_initial_balance_trial(self):
+        """Web registration awards 10 free trial days (65.00 ₽) initially."""
         resp = self.client.post(reverse('register'), {
             'username': 'onedayuser',
             'email': 'oneday@test.com',
@@ -390,8 +390,8 @@ class AccountsTestCase(TestCase):
         })
         self.assertEqual(resp.status_code, 302)
         user = User.objects.get(username='onedayuser')
-        self.assertEqual(user.balance, Decimal('6.33'))
-        self.assertEqual(user.days_left, 1)
+        self.assertEqual(user.balance, Decimal('65.00'))
+        self.assertEqual(user.days_left, 10)
         self.assertFalse(user.telegram_bonus_claimed)
 
     def test_telegram_link_code_and_claiming_bonus(self):
@@ -648,6 +648,56 @@ class AccountsTestCase(TestCase):
         self.assertEqual(user.balance, Decimal('105.00'))
         self.assertTrue(user.has_active_subscription)
         self.assertTrue(key.is_active)
+
+    def test_admin_owner_dashboard_and_actions(self):
+        """Owner custom admin dashboard tests: permissions, +days, balance set, and key reissue."""
+        import json
+        from django.conf import settings
+        admin_slug = getattr(settings, 'ADMIN_URL_PATH', 'management-hq')
+        superuser = User.objects.create_superuser(username='bosstest', email='boss@test.com', password='BossPassword123!')
+        target_user = User.objects.create_user(username='clienttest', email='client@test.com', password='ClientPassword123!', balance=Decimal('0.00'))
+        server = VPNServer.objects.create(name='Тест Сервер', ip='127.0.0.1', is_active=True, panel_inbound_id=1)
+        vpn_key = VPNKey.objects.create(user=target_user, server=server, is_active=False)
+        old_uuid = str(vpn_key.key_uuid)
+
+        # 1. Anonymous access redirected to login
+        self.client.logout()
+        resp = self.client.get(f'/{admin_slug}/')
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn('/login/', resp.headers.get('Location'))
+
+        # 2. Regular user redirected to dashboard
+        self.client.force_login(target_user)
+        resp = self.client.get(f'/{admin_slug}/')
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp.headers.get('Location'), '/dashboard/')
+
+        # 3. Superuser loads custom admin dashboard
+        self.client.force_login(superuser)
+        resp = self.client.get(f'/{admin_slug}/')
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Центр управления VPN live-dev')
+        self.assertContains(resp, 'clienttest')
+
+        # 4. Action: Add +7 days to target_user
+        add_days_url = reverse('admin_add_days', kwargs={'user_id': target_user.id})
+        resp_add = self.client.post(add_days_url, json.dumps({'days': 7}), content_type='application/json')
+        self.assertEqual(resp_add.status_code, 200)
+        data = resp_add.json()
+        self.assertTrue(data['success'])
+        target_user.refresh_from_db()
+        self.assertGreater(target_user.balance, Decimal('0.00'))
+        self.assertGreaterEqual(target_user.days_left, 7)
+
+        # 5. Action: Reissue key
+        reissue_url = reverse('admin_reissue_key', kwargs={'user_id': target_user.id})
+        resp_reissue = self.client.post(reissue_url, json.dumps({}), content_type='application/json')
+        self.assertEqual(resp_reissue.status_code, 200)
+        reissue_data = resp_reissue.json()
+        self.assertTrue(reissue_data['success'])
+        vpn_key.refresh_from_db()
+        self.assertNotEqual(str(vpn_key.key_uuid), old_uuid)
+
 
 
 
