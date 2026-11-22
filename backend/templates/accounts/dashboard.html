@@ -41,23 +41,23 @@
         {% if user.has_active_subscription %}Подписка активна{% else %}Требуется пополнение{% endif %}
       </span>
       <span class="status-pill pill-violet">
-        ⚡ VLESS Reality (Vision)
+        ⚡ VLESS Reality
       </span>
       <span class="status-pill pill-amber">
-        🛡️ ТСПУ Bypass (Direct)
+        🛡️ Банки и РФ напрямую
       </span>
       <span class="status-pill pill-cyan">
-        🚀 1 Gbps канал
+        🚀 До 1 Гбит/с
       </span>
       <span class="status-pill" style="border-color: rgba(16, 185, 129, 0.45); color: #34d399; background: rgba(16, 185, 129, 0.09);">
-        🔋 0% расхода в фоне
+        🔋 Не сажает батарею
       </span>
     </div>
 
     <div style="margin-top: 1.15rem; display: flex; justify-content: center; width: 100%;">
       <button type="button" class="btn btn-secondary" data-modal-target="guides-modal" style="border-color: rgba(6, 182, 212, 0.45); color: #38bdf8; font-size: 0.85rem; padding: 0.55rem 1rem; box-shadow: 0 0 20px rgba(6, 182, 212, 0.12); display: flex; align-items: center; justify-content: center; gap: 0.5rem; max-width: 100%; white-space: normal; line-height: 1.35; text-align: center;">
         <span style="font-size: 1.1rem; flex-shrink: 0;">📖</span>
-        <span>Инструкции по настройке с фото (iOS • Android • ПК • TV)</span>
+        <span>Инструкции по настройке с фото (iPhone • Android • Mac • ПК • ТВ)</span>
       </button>
     </div>
   </section>
@@ -66,7 +66,7 @@
        2. DASHBOARD MAIN GRID
        ========================================== -->
   {% if not is_telegram_linked and can_claim_tg_bonus %}
-  <!-- Telegram Link Bonus Banner (+2 Free Days) -->
+  <!-- Telegram Link Bonus Banner -->
   <div class="glass-card" style="margin-bottom: 1.5rem; background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(139, 92, 246, 0.1)); border: 1px solid rgba(56, 189, 248, 0.35); padding: 1.1rem 1.4rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; box-shadow: 0 0 25px rgba(56, 189, 248, 0.15);">
     <div style="display: flex; align-items: center; gap: 1rem;">
       <div style="width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(135deg, #0284c7, #38bdf8); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; box-shadow: 0 0 15px rgba(56, 189, 248, 0.4); flex-shrink: 0;">
@@ -74,17 +74,17 @@
       </div>
       <div>
         <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-          <h3 style="font-size: 1rem; font-weight: 800; color: #fff; margin: 0;">Привяжите Telegram и получите ещё +2 дня бесплатно!</h3>
-          <span class="status-pill pill-cyan" style="font-size: 0.72rem; padding: 0.15rem 0.55rem;">🎁 Бонус +2 дня</span>
+          <h3 style="font-size: 1rem; font-weight: 800; color: #fff; margin: 0;">Привяжите Telegram для удобного управления</h3>
+          <span class="status-pill pill-cyan" style="font-size: 0.72rem; padding: 0.15rem 0.55rem;">Единый аккаунт</span>
         </div>
         <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem; line-height: 1.4; margin-bottom: 0;">
-          Вы получили 1 день теста при регистрации на сайте. Подтвердите Telegram-аккаунт в 1 клик, чтобы продлить тест до 3 дней и управлять подпиской в боте.
+          У вас уже активен бесплатный тест. Привяжите Telegram-аккаунт в 1 клик, чтобы не потерять доступ и управлять подпиской прямо из мессенджера.
         </p>
       </div>
     </div>
     <div id="telegram-link-actions" style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem;">
       <button type="button" class="btn btn-primary" id="btn-link-telegram" style="background: linear-gradient(135deg, #0284c7, #38bdf8); border: none; padding: 0.65rem 1.25rem; font-size: 0.88rem; box-shadow: 0 0 20px rgba(56, 189, 248, 0.35); white-space: nowrap;">
-        <span>⚡ Забрать +2 дня в Telegram</span>
+        <span>⚡ Привязать Telegram</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
           <line x1="5" y1="12" x2="19" y2="12"/>
           <polyline points="12 5 19 12 12 19"/>
@@ -135,8 +135,8 @@
 
       <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.4rem; margin-bottom: 0.85rem;">
         <div>
-          <div style="font-size: 0.88rem; font-weight: 600; color: #fff;">Автопродление баланса</div>
-          <div style="font-size: 0.75rem; color: var(--text-dim);">Списание без прерывания связи</div>
+          <div style="font-size: 0.88rem; font-weight: 600; color: #fff;">Автопродление доступа</div>
+          <div style="font-size: 0.75rem; color: var(--text-dim);">Продлевать доступ автоматически при наличии баланса</div>
         </div>
         <label class="switch-label">
           <input type="checkbox" id="autopay-toggle" {% if user.autopay %}checked{% endif %} style="display: none;">
@@ -157,11 +157,11 @@
 
       <!-- Regional Payment Quick Buttons (Russia & Belarus for Self-employed) -->
       <div class="quick-pay-grid">
-        <button type="button" id="btn-yookassa-pay" data-modal-target="pay-modal" data-region="ru" class="btn btn-secondary" style="font-size: 0.76rem; border-color: rgba(139, 92, 246, 0.35); color: #c084fc; justify-content: center; padding: 0.55rem 0.4rem; text-align: center;" title="Оплата в РФ через ЮKassa: СБП, МИР, Сбер, Т-Банк">
-          🇷🇺 ЮKassa (СБП / МИР)
+        <button type="button" id="btn-yookassa-pay" data-modal-target="pay-modal" data-region="ru" class="btn btn-secondary" style="font-size: 0.76rem; border-color: rgba(139, 92, 246, 0.35); color: #c084fc; justify-content: center; padding: 0.55rem 0.4rem; text-align: center;" title="Оплата в РФ: СБП, МИР, Сбер, Т-Банк">
+          🇷🇺 Пополнить (РФ / СБП)
         </button>
-        <button type="button" id="btn-bepaid-pay" data-modal-target="pay-modal" data-region="by" class="btn btn-secondary" style="font-size: 0.76rem; border-color: rgba(16, 185, 129, 0.35); color: #34d399; justify-content: center; padding: 0.55rem 0.4rem; text-align: center;" title="Оплата в РБ через bePaid: Белкарт, ЕРИП, Visa, Mastercard">
-          🇧🇾 bePaid (РБ / ЕРИП)
+        <button type="button" id="btn-bepaid-pay" data-modal-target="pay-modal" data-region="by" class="btn btn-secondary" style="font-size: 0.76rem; border-color: rgba(16, 185, 129, 0.35); color: #34d399; justify-content: center; padding: 0.55rem 0.4rem; text-align: center;" title="Оплата в РБ: Белкарт, ЕРИП, Visa, Mastercard">
+          🇧🇾 Пополнить (РБ / ЕРИП)
         </button>
       </div>
     </div>
@@ -185,7 +185,7 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
           <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
         </svg>
-        <span style="font-weight: 700;">⚡ Подключить VPN</span>
+        <span style="font-weight: 700;">⚡ Подключить VPN в INCY</span>
       </button>
 
       <!-- Device Limit Badge (5 Devices Allowed) -->
@@ -252,7 +252,7 @@
           </div>
           <div>
             <h3 style="font-size: 1rem; font-weight: 700; color: #fff;">Белый список РФ / РБ</h3>
-            <span style="font-size: 0.75rem; color: var(--text-dim);">Smart Direct Bypass</span>
+            <span style="font-size: 0.75rem; color: var(--text-dim);">Умный обход (банки напрямую)</span>
           </div>
         </div>
 
@@ -262,7 +262,7 @@
         </div>
 
       <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 0.85rem;">
-        Сервисы РФ открываются напрямую на полной скорости провайдера без капчи и блокировок:
+        Сайты и сервисы РФ/РБ открываются напрямую на полной скорости вашего интернета без капчи и задержек:
       </p>
 
       <!-- Colorful Service Badges -->
@@ -277,7 +277,7 @@
 
       <div class="whitelist-status-row" style="display: flex; justify-content: space-between; align-items: center;">
         <span style="font-size: 0.78rem; color: #34d399; font-weight: 700;">
-          ✓ РФ и РБ идут напрямую с сим-карты
+          ✓ РФ и РБ идут напрямую с сим-карты / Wi-Fi
         </span>
 
         <button type="button" class="btn btn-secondary" data-modal-target="custom-whitelist-modal" style="font-size: 0.75rem; padding: 0.35rem 0.65rem; border-color: rgba(167, 139, 250, 0.3); color: #c4b5fd;">
@@ -295,7 +295,7 @@
           </button>
         </div>
         <span style="font-size: 0.7rem; color: var(--text-dim); display: block; text-align: center; margin-top: 0.3rem;">
-          Нажмите, чтобы INCY пустил сервисы РФ и ВК напрямую
+          Нажмите, чтобы в приложении INCY Госуслуги, банки и ВК открывались напрямую
         </span>
       </div>
     </div>
@@ -311,7 +311,7 @@
           </div>
           <div>
             <h3 style="font-size: 1rem; font-weight: 700; color: #fff;">Скорость и Трафик</h3>
-            <span style="font-size: 0.75rem; color: var(--text-dim);">Fair Use Policy • Защита от перегрузок</span>
+            <span style="font-size: 0.75rem; color: var(--text-dim);">Честный лимит • 150 ГБ в месяц</span>
           </div>
         </div>
 
@@ -338,7 +338,7 @@
       </div>
 
       <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; margin-bottom: 0.85rem;">
-        Стандартный лимит: 150 ГБ в месяц на максимальной скорости до 1 Гбит/с. Защита от круглосуточных торрентов для гарантии стабильной высокой скорости для всех пользователей. При необходимости можно докупить дополнительный пакет трафика.
+        Честный лимит 150 ГБ в месяц на максимальной скорости до 1 Гбит/с. Этого с запасом хватает на любые фильмы, сериалы и сотни часов видео в 4K. Лимит нужен только для защиты от тех, кто качает торренты 24/7, чтобы у всех остальных интернет всегда летал.
       </p>
 
       <button type="button" class="btn btn-secondary btn-block" id="btn-buy-turbo" style="font-size: 0.85rem;">
@@ -440,67 +440,45 @@
           </svg>
         </div>
         <div>
-          <h3 style="font-size: 1.2rem; font-weight: 800; color: #fff; margin: 0;">Пополнение и тарифы</h3>
-          <span style="font-size: 0.75rem; color: #34d399; font-weight: 600;">Цены и дни обновляются автоматически</span>
+          <h3 style="font-size: 1.2rem; font-weight: 800; color: #fff; margin: 0;">Пополнение баланса</h3>
+          <span style="font-size: 0.75rem; color: #34d399; font-weight: 600;">Бесплатный тест-драйв активен</span>
         </div>
       </div>
       <button type="button" class="btn btn-secondary modal-close" style="padding: 0.35rem 0.65rem; font-size: 0.85rem;">✕</button>
     </div>
 
-    <!-- Step 1: Select Package -->
-    <div style="margin-bottom: 1.25rem;">
-      <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.6rem;">
-        1. Выберите период подписки
-      </div>
-      <div class="package-select-grid" id="modal-package-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem;">
-        {% for pkg in packages %}
-          <div class="package-select-card {% if pkg.is_featured or forloop.first and not pkg.is_featured %}selected{% endif %}" 
-               data-pkg-id="{{ pkg.id }}" 
-               data-pkg-days="{{ pkg.days }}" 
-               data-price-rub="{{ pkg.price_rub|floatformat:0 }}" 
-               data-price-byn="{{ pkg.price_byn }}"
-               style="cursor: pointer; background: rgba(255, 255, 255, 0.03); border: 2px solid {% if pkg.is_featured %}var(--accent-emerald){% else %}var(--border-subtle){% endif %}; border-radius: 12px; padding: 0.85rem 0.75rem; text-align: center; position: relative; transition: all 0.2s ease;">
-            {% if pkg.badge %}
-              <span style="position: absolute; top: -8px; right: 8px; font-size: 0.65rem; background: var(--accent-emerald); color: #000; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 999px;">{{ pkg.badge }}</span>
-            {% endif %}
-            <div style="font-size: 0.92rem; font-weight: 800; color: #fff;">{{ pkg.name }}</div>
-            <div style="font-size: 1.2rem; font-weight: 800; color: #34d399; margin: 0.2rem 0;">{{ pkg.price_rub|floatformat:0 }} ₽</div>
-            <div style="font-size: 0.72rem; color: var(--text-dim);">{{ pkg.price_byn }} BYN • {{ pkg.daily_rub }} ₽/день</div>
-          </div>
-        {% endfor %}
-      </div>
+    <!-- Honest Tax / Integration Notice -->
+    <div style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 12px; padding: 1.15rem; margin-bottom: 1.25rem; text-align: center;">
+      <div style="font-size: 1.8rem; margin-bottom: 0.35rem;">🛠️</div>
+      <div style="font-size: 0.95rem; font-weight: 800; color: #fff; margin-bottom: 0.4rem;">Автоматическая оплата временно на паузе</div>
+      <p style="font-size: 0.82rem; color: #fde68a; line-height: 1.45; margin: 0 0 0.85rem 0;">
+        Друзья, мы временно разбираемся с налоговой волокитой и перенастраиваем прямой приём платежей без бюрократии.<br><br>
+        🎁 <b>Сейчас у всех пользователей работает бесплатный тест-драйв!</b><br>
+        Если вам нужно пополнить баланс, продлить доступ или задать любой вопрос — напишите мне напрямую в Telegram:
+      </p>
+      <a href="https://t.me/livedev_by" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block" style="background: linear-gradient(135deg, #0284c7, #38bdf8); border: none; font-size: 0.9rem; font-weight: 700; text-decoration: none; padding: 0.75rem; justify-content: center; box-shadow: 0 4px 15px rgba(56, 189, 248, 0.35);">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .37z"/>
+        </svg>
+        Написать создателю (@livedev_by)
+      </a>
     </div>
 
-    <!-- Step 2: Payment Method -->
-    <div style="margin-bottom: 1.25rem;">
-      <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.6rem;">
-        2. Способ оплаты
-      </div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem;">
-        <button type="button" class="btn btn-secondary pay-method-tab selected" data-method="yookassa" style="border-color: rgba(139, 92, 246, 0.4); text-align: left; padding: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
-          <span style="font-size: 1.3rem;">🇷🇺</span>
-          <div>
-            <div style="font-weight: 700; color: #fff; font-size: 0.82rem;">ЮKassa (РФ)</div>
-            <div style="font-size: 0.68rem; color: var(--text-dim);">СБП 0%, МИР, СберPay</div>
-          </div>
-        </button>
-        <button type="button" class="btn btn-secondary pay-method-tab" data-method="bepaid" style="border-color: rgba(16, 185, 129, 0.4); text-align: left; padding: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
-          <span style="font-size: 1.3rem;">🇧🇾</span>
-          <div>
-            <div style="font-weight: 700; color: #fff; font-size: 0.82rem;">bePaid (РБ)</div>
-            <div style="font-size: 0.68rem; color: var(--text-dim);">Белкарт, ЕРИП, Visa</div>
-          </div>
-        </button>
-      </div>
+    <!-- Package preview (read-only tariff info) -->
+    <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">
+      Тарифная сетка сервиса
+    </div>
+    <div class="package-select-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin-bottom: 1.25rem;">
+      {% for pkg in packages %}
+        <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 0.75rem 0.65rem; text-align: center;">
+          <div style="font-size: 0.88rem; font-weight: 800; color: #fff;">{{ pkg.name }}</div>
+          <div style="font-size: 1.15rem; font-weight: 800; color: #34d399; margin: 0.15rem 0;">{{ pkg.price_rub|floatformat:0 }} ₽</div>
+          <div style="font-size: 0.7rem; color: var(--text-dim);">{{ pkg.daily_rub }} ₽ / день</div>
+        </div>
+      {% endfor %}
     </div>
 
-    <!-- Submit Payment Button -->
-    <button type="button" id="btn-submit-pay" class="btn btn-primary btn-block" style="padding: 0.9rem; font-size: 1rem; font-weight: 800; justify-content: center; margin-bottom: 0.75rem;">
-      💳 Перейти к оплате
-    </button>
-    <div style="font-size: 0.72rem; color: var(--text-dim); text-align: center;">
-      Официальный платёж с фискальным чеком • Мгновенное продление доступа
-    </div>
+    <button type="button" class="btn btn-secondary btn-block modal-close" style="font-size: 0.85rem;">Закрыть</button>
   </div>
 </div>
 
@@ -528,7 +506,7 @@
         <span style="width: 22px; height: 22px; border-radius: 50%; background: rgba(16,185,129,0.2); color: #34d399; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 800;">1</span>
         Шаг 1: Скачайте бесплатное приложение
       </div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.35rem;">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.5rem;">
         <a href="https://apps.apple.com/app/incy/id6756943388" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-store-ios" style="font-size: 0.8rem; padding: 0.6rem; justify-content: center;">
           🍏 App Store (iOS)
         </a>
@@ -536,17 +514,22 @@
           🤖 Google Play (Android)
         </a>
       </div>
-      <div style="font-size: 0.72rem; text-align: center; margin-bottom: 0.5rem;">
-        <a href="#" data-modal-target="appstore-region-modal" style="color: #fbbf24; text-decoration: underline; font-weight: 600;">
-          ⚠️ Недоступно в РФ App Store? Как скачать за 2 мин (без карты)
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.5rem;">
+        <a href="https://github.com/INCY-DEV/incy-platforms/releases/download/latest/Incy.apk" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-store-apk" style="font-size: 0.8rem; padding: 0.6rem; justify-content: center;">
+          📦 Прямой APK (Android)
         </a>
-      </div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
         <a href="https://github.com/INCY-DEV/incy-platforms/releases/download/latest/incy-macos-arm64.dmg" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-store-mac" style="font-size: 0.8rem; padding: 0.6rem; justify-content: center;">
           🍎 Mac (скачать DMG)
         </a>
-        <a href="https://github.com/INCY-DEV/incy-platforms/releases/download/latest/incy-windows-setup.exe" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-store-windows" style="font-size: 0.8rem; padding: 0.6rem; justify-content: center;">
+      </div>
+      <div style="margin-bottom: 0.5rem;">
+        <a href="https://github.com/INCY-DEV/incy-platforms/releases/download/latest/incy-windows-setup.exe" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-store-windows" style="font-size: 0.8rem; padding: 0.6rem; justify-content: center; width: 100%;">
           💻 Windows (setup.exe)
+        </a>
+      </div>
+      <div style="font-size: 0.72rem; text-align: center; margin-top: 0.4rem;">
+        <a href="#" data-modal-target="appstore-region-modal" style="color: #fbbf24; text-decoration: underline; font-weight: 600;">
+          ⚠️ Недоступно в РФ App Store? Как скачать за 2 мин (без карты)
         </a>
       </div>
     </div>
@@ -931,7 +914,7 @@
           3. Smart TV без прошивки роутера (За 1 минуту)
         </h4>
         <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.5;">
-          В приложении <strong>INCY</strong> или <strong>Hiddify</strong> на вашем телефоне или ноутбуке включите функцию <strong>«Поделиться в локальной сети (Allow LAN)»</strong>. В настройках Wi-Fi на вашем телевизоре просто укажите локальный IP телефона как прокси — и YouTube 4K на ТВ заработает моментально!
+          В приложении <strong>INCY</strong> на телефоне или компьютере включите функцию <strong>«Поделиться в локальной сети (Allow LAN)»</strong>. В настройках Wi-Fi на телевизоре просто укажите локальный IP телефона как прокси — и YouTube 4K на ТВ заработает сразу!
         </p>
       </div>
     </div>
@@ -947,7 +930,7 @@
       <div style="display: flex; align-items: center; gap: 0.6rem;">
         <span style="font-size: 1.4rem;">📖</span>
         <div>
-          <h3 style="font-size: 1.25rem; font-weight: 700; color: #fff; margin: 0;">Инструкции по подключению</h3>
+          <h3 style="font-size: 1.25rem; font-weight: 700; color: #fff; margin: 0;">Инструкции по подключению в INCY</h3>
           <span style="font-size: 0.75rem; color: var(--accent-cyan);">Пошаговая настройка с иллюстрациями</span>
         </div>
       </div>
@@ -958,80 +941,31 @@
     <div style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(6, 182, 212, 0.08)); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 0.85rem; padding: 0.75rem 1rem; margin-bottom: 1.15rem; display: flex; align-items: center; gap: 0.75rem;">
       <span style="font-size: 1.5rem; flex-shrink: 0;">🔋</span>
       <div style="font-size: 0.8rem; line-height: 1.45;">
-        <strong style="color: #34d399; display: block; font-size: 0.85rem;">Умное энергосбережение (Always-On 24/7)</strong>
+        <strong style="color: #34d399; display: block; font-size: 0.85rem;">Умное энергосбережение (Не сажает батарею)</strong>
         <span style="color: var(--text-muted);">
-          Протокол <strong>VLESS Reality</strong> автоматически засыпает вместе с экраном телефона и активируется только в момент запроса к заблокированным сайтам. VPN можно держать включённым круглосуточно — батарея не садится!
+          Протокол <strong>VLESS Reality</strong> засыпает вместе с экраном телефона и активируется только в момент запроса к заблокированным сайтам. VPN можно держать включённым круглосуточно.
         </span>
       </div>
     </div>
 
-    <!-- Platform Selector Tabs (5 Tabs with Browser-First) -->
-    <div class="guide-tabs-container">
-      <button type="button" class="btn-guide-tab active" data-guide-target="guide-tab-browser" style="padding: 0.5rem 0.2rem; font-size: 0.75rem; border-radius: 0.65rem; border: none; background: rgba(255,255,255,0.12); color: #fff; font-weight: 700; cursor: pointer; text-align: center;">
-        🌐 Браузер
-      </button>
-      <button type="button" class="btn-guide-tab" data-guide-target="guide-tab-ios" style="padding: 0.5rem 0.2rem; font-size: 0.75rem; border-radius: 0.65rem; border: none; background: transparent; color: var(--text-muted); font-weight: 600; cursor: pointer; text-align: center;">
+    <!-- Platform Selector Tabs (4 Tabs for INCY) -->
+    <div class="guide-tabs-container" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; margin-bottom: 1.25rem;">
+      <button type="button" class="btn-guide-tab active" data-guide-target="guide-tab-ios" style="padding: 0.55rem 0.2rem; font-size: 0.78rem; border-radius: 0.65rem; border: none; background: rgba(255,255,255,0.12); color: #fff; font-weight: 700; cursor: pointer; text-align: center;">
         🍏 iOS
       </button>
-      <button type="button" class="btn-guide-tab" data-guide-target="guide-tab-android" style="padding: 0.5rem 0.2rem; font-size: 0.75rem; border-radius: 0.65rem; border: none; background: transparent; color: var(--text-muted); font-weight: 600; cursor: pointer; text-align: center;">
+      <button type="button" class="btn-guide-tab" data-guide-target="guide-tab-android" style="padding: 0.55rem 0.2rem; font-size: 0.78rem; border-radius: 0.65rem; border: none; background: transparent; color: var(--text-muted); font-weight: 600; cursor: pointer; text-align: center;">
         🤖 Android
       </button>
-      <button type="button" class="btn-guide-tab" data-guide-target="guide-tab-desktop" style="padding: 0.5rem 0.2rem; font-size: 0.75rem; border-radius: 0.65rem; border: none; background: transparent; color: var(--text-muted); font-weight: 600; cursor: pointer; text-align: center;">
-        💻 ПК
+      <button type="button" class="btn-guide-tab" data-guide-target="guide-tab-desktop" style="padding: 0.55rem 0.2rem; font-size: 0.78rem; border-radius: 0.65rem; border: none; background: transparent; color: var(--text-muted); font-weight: 600; cursor: pointer; text-align: center;">
+        💻 ПК / Mac
       </button>
-      <button type="button" class="btn-guide-tab" data-guide-target="guide-tab-tv" style="padding: 0.5rem 0.2rem; font-size: 0.75rem; border-radius: 0.65rem; border: none; background: transparent; color: var(--text-muted); font-weight: 600; cursor: pointer; text-align: center;">
+      <button type="button" class="btn-guide-tab" data-guide-target="guide-tab-tv" style="padding: 0.55rem 0.2rem; font-size: 0.78rem; border-radius: 0.65rem; border: none; background: transparent; color: var(--text-muted); font-weight: 600; cursor: pointer; text-align: center;">
         📶 TV / Роутер
       </button>
     </div>
 
-    <!-- Tab 0: Browser (No Apps Required) -->
-    <div class="guide-tab-pane active" id="guide-tab-browser">
-      <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 0.85rem; padding: 1.25rem; margin-bottom: 1.25rem;">
-        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem;">
-          <span style="font-size: 1.4rem;">🌐</span>
-          <strong style="font-size: 1rem; color: #fff;">Работа прямо в браузере без приложений</strong>
-        </div>
-        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 0.85rem;">
-          Самый удобный способ! Вы вставляете одну ссылку автонастройки (PAC) в настройки сети вашего устройства или браузера (Safari, Chrome, Edge, Firefox), и все заблокированные ресурсы открываются сами:
-        </p>
-
-        <div style="display: flex; gap: 0.5rem; margin-bottom: 0.85rem;">
-          <input type="text" readonly value="{{ vpn_key.get_pac_url }}" class="form-input" style="font-size: 0.78rem; font-family: var(--font-mono); background: rgba(0,0,0,0.4); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.3);">
-          <button type="button" class="btn btn-primary" data-copy="{{ vpn_key.get_pac_url }}" style="padding: 0.5rem 1rem; font-size: 0.8rem; white-space: nowrap;">
-            📋 Скопировать
-          </button>
-        </div>
-      </div>
-
-      <div style="display: flex; flex-direction: column; gap: 0.85rem; font-size: 0.85rem; line-height: 1.5; color: var(--text-muted);">
-        <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
-          <div style="width: 26px; height: 26px; border-radius: 50%; background: rgba(16,185,129,0.18); color: #34d399; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.8rem;">1</div>
-          <div>
-            <strong style="color: #fff;">iPhone / iPad (Safari):</strong>
-            <p style="margin: 0.2rem 0 0 0;">«Настройки» → «Wi-Fi» → синяя кнопка «(i)» у сети → прокрутите вниз до «Настройка прокси» → выберите «Автоматически» → вставьте ссылку → «Сохранить».</p>
-          </div>
-        </div>
-
-        <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
-          <div style="width: 26px; height: 26px; border-radius: 50%; background: rgba(16,185,129,0.18); color: #34d399; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.8rem;">2</div>
-          <div>
-            <strong style="color: #fff;">Mac (macOS):</strong>
-            <p style="margin: 0.2rem 0 0 0;">«Системные настройки» → «Сеть» → «Wi-Fi» → «Подробнее» → «Прокси» → включите «Автоматическая настройка прокси» и вставьте ссылку в поле URL.</p>
-          </div>
-        </div>
-
-        <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
-          <div style="width: 26px; height: 26px; border-radius: 50%; background: rgba(16,185,129,0.18); color: #34d399; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.8rem;">3</div>
-          <div>
-            <strong style="color: #fff;">Windows (Chrome / Edge):</strong>
-            <p style="margin: 0.2rem 0 0 0;">«Параметры» → «Сеть и Интернет» → «Прокси-сервер» → раздел «Использовать сценарий настройки» → включите и вставьте ссылку → «Сохранить».</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <!-- Tab 1: iOS -->
-    <div class="guide-tab-pane" id="guide-tab-ios" style="display: none;">
+    <div class="guide-tab-pane active" id="guide-tab-ios">
       <div style="border-radius: 0.85rem; overflow: hidden; margin-bottom: 1.25rem; border: 1px solid var(--border-subtle); background: #000; box-shadow: 0 8px 30px rgba(0,0,0,0.5);">
         <img src="/static/img/guides/guide_ios.jpg" alt="Инструкция iOS" loading="lazy" decoding="async" style="width: 100%; height: auto; display: block; object-fit: cover;">
       </div>
@@ -1044,15 +978,18 @@
             <p style="margin: 0.2rem 0 0 0;">
               Установите бесплатное приложение <a href="https://apps.apple.com/app/incy/id6756943388" target="_blank" rel="noopener noreferrer" style="color: #34d399; font-weight: 700; text-decoration: underline;">INCY из App Store</a>.
             </p>
+            <div style="margin-top: 0.35rem; font-size: 0.75rem; color: #fbbf24;">
+              ⚠️ Недоступно в РФ регионе App Store? <a href="#" data-modal-target="appstore-region-modal" style="color: #fbbf24; text-decoration: underline; font-weight: 700;">Переключение региона на Казахстан занимает 2 минуты (карта не нужна) &rarr;</a>
+            </div>
           </div>
         </div>
 
         <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
           <div style="width: 26px; height: 26px; border-radius: 50%; background: rgba(16,185,129,0.18); color: #34d399; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.8rem;">2</div>
           <div>
-            <strong style="color: #fff;">Шаг 2: Подключение в 1 клик</strong>
+            <strong style="color: #fff;">Шаг 2: Добавьте серверы</strong>
             <p style="margin: 0.2rem 0 0 0;">
-              Нажмите кнопку <button type="button" data-modal-target="connect-modal" style="background: none; border: none; padding: 0; color: #34d399; font-weight: 700; text-decoration: underline; cursor: pointer;">«Подключить в приложении INCY»</button> — сервер добавится автоматически.
+              Нажмите кнопку <a href="{{ vpn_key.get_incy_url }}" class="btn btn-primary" style="display: inline-flex; padding: 0.35rem 0.75rem; font-size: 0.78rem; text-decoration: none; margin: 0.2rem 0;">⚡ Добавить в INCY</a> или скопируйте <button type="button" class="btn btn-secondary" data-copy="{{ vpn_key.get_sub_url }}" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;">ссылку подписки</button>.
             </p>
           </div>
         </div>
@@ -1060,8 +997,18 @@
         <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
           <div style="width: 26px; height: 26px; border-radius: 50%; background: rgba(16,185,129,0.18); color: #34d399; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.8rem;">3</div>
           <div>
-            <strong style="color: #fff;">Готово к работе:</strong>
-            <p style="margin: 0.2rem 0 0 0;">В приложении включите тумблер. Протокол <strong>VLESS Reality</strong> замаскирован под чистый трафик — блокировки провайдеров и РКН бессильны.</p>
+            <strong style="color: #fff;">Шаг 3: Включите умный обход РФ</strong>
+            <p style="margin: 0.2rem 0 0 0;">
+              Нажмите <a href="{{ vpn_key.get_incy_routing_deeplink }}" style="color: #c4b5fd; text-decoration: underline; font-weight: 700;">«⚡ Активировать обход РФ»</a>, чтобы Сбер, Госуслуги, ВК и маркетплейсы открывались напрямую без ошибок и капчи.
+            </p>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
+          <div style="width: 26px; height: 26px; border-radius: 50%; background: rgba(16,185,129,0.18); color: #34d399; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.8rem;">4</div>
+          <div>
+            <strong style="color: #fff;">Шаг 4: Подключитесь</strong>
+            <p style="margin: 0.2rem 0 0 0;">В приложении INCY выберите сервер (Нидерланды, Швеция, Франция) и нажмите круглую кнопку в центре экрана. Приятного серфинга!</p>
           </div>
         </div>
       </div>
@@ -1078,25 +1025,32 @@
           <div style="width: 26px; height: 26px; border-radius: 50%; background: rgba(6,182,212,0.18); color: #38bdf8; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.8rem;">1</div>
           <div>
             <strong style="color: #fff;">Шаг 1: Скачайте INCY</strong>
-            <p style="margin: 0.2rem 0 0 0;">
-              Установите бесплатное приложение <a href="https://play.google.com/store/apps/details?id=llc.itdev.incy" target="_blank" rel="noopener noreferrer" style="color: #38bdf8; font-weight: 700; text-decoration: underline;">INCY из Google Play</a>.
-            </p>
+            <div style="display: flex; gap: 0.5rem; margin-top: 0.35rem; flex-wrap: wrap;">
+              <a href="https://play.google.com/store/apps/details?id=llc.itdev.incy" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="font-size: 0.78rem; padding: 0.45rem 0.75rem;">
+                🤖 Google Play
+              </a>
+              <a href="https://github.com/INCY-DEV/incy-platforms/releases/download/latest/Incy.apk" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="font-size: 0.78rem; padding: 0.45rem 0.75rem;">
+                📦 Прямой APK файл
+              </a>
+            </div>
           </div>
         </div>
 
         <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
           <div style="width: 26px; height: 26px; border-radius: 50%; background: rgba(6,182,212,0.18); color: #38bdf8; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.8rem;">2</div>
           <div>
-            <strong style="color: #fff;">Шаг 2: Моментальный импорт</strong>
-            <p style="margin: 0.2rem 0 0 0;">Нажмите кнопку <button type="button" data-modal-target="connect-modal" style="background: none; border: none; padding: 0; color: #38bdf8; font-weight: 700; text-decoration: underline; cursor: pointer;">«Подключить в приложении INCY»</button> — конфигурация импортируется автоматически.</p>
+            <strong style="color: #fff;">Шаг 2: Добавьте подписку</strong>
+            <p style="margin: 0.2rem 0 0 0;">
+              Нажмите кнопку <a href="{{ vpn_key.get_incy_url }}" class="btn btn-primary" style="display: inline-flex; padding: 0.35rem 0.75rem; font-size: 0.78rem; text-decoration: none; margin: 0.2rem 0;">⚡ Добавить в INCY</a> — все локации появятся в приложении автоматически.
+            </p>
           </div>
         </div>
 
         <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
           <div style="width: 26px; height: 26px; border-radius: 50%; background: rgba(6,182,212,0.18); color: #38bdf8; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.8rem;">3</div>
           <div>
-            <strong style="color: #fff;">Раздельное туннелирование:</strong>
-            <p style="margin: 0.2rem 0 0 0;">Банковские приложения (Сбер, Т-Банк, Госуслуги) продолжат открываться напрямую на полной скорости без лишней капчи.</p>
+            <strong style="color: #fff;">Шаг 3: Нажмите «Подключить»</strong>
+            <p style="margin: 0.2rem 0 0 0;">В приложении выберите страну и включите VPN. Банковские приложения (Сбер, Т-Банк, Госуслуги) продолжат работать напрямую без задержек.</p>
           </div>
         </div>
       </div>
@@ -1112,8 +1066,33 @@
         <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
           <div style="width: 26px; height: 26px; border-radius: 50%; background: rgba(139,92,246,0.18); color: #c4b5fd; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.8rem;">1</div>
           <div>
-            <strong style="color: #fff;">Приложение INCY для ПК</strong>
-            <p style="margin: 0.2rem 0 0 0;">Скачайте <a href="https://incy.app" target="_blank" rel="noopener noreferrer" style="color: #c4b5fd; font-weight: 700; text-decoration: underline;">INCY для Windows / macOS с официального сайта</a>. Скопируйте ссылку подписки или VLESS-ключ и нажмите <em>«+»</em>. Скорость до 1 Гбит/с.</p>
+            <strong style="color: #fff;">Шаг 1: Скачайте INCY для компьютера</strong>
+            <div style="display: flex; gap: 0.5rem; margin-top: 0.35rem; flex-wrap: wrap;">
+              <a href="https://github.com/INCY-DEV/incy-platforms/releases/download/latest/incy-windows-setup.exe" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="font-size: 0.78rem; padding: 0.45rem 0.75rem;">
+                💻 Windows (setup.exe)
+              </a>
+              <a href="https://github.com/INCY-DEV/incy-platforms/releases/download/latest/incy-macos-arm64.dmg" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="font-size: 0.78rem; padding: 0.45rem 0.75rem;">
+                🍎 Apple Mac (DMG)
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
+          <div style="width: 26px; height: 26px; border-radius: 50%; background: rgba(139,92,246,0.18); color: #c4b5fd; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.8rem;">2</div>
+          <div>
+            <strong style="color: #fff;">Шаг 2: Вставьте ссылку подписки</strong>
+            <p style="margin: 0.2rem 0 0 0;">
+              Нажмите кнопку <button type="button" class="btn btn-secondary" data-copy="{{ vpn_key.get_sub_url }}" style="padding: 0.2rem 0.55rem; font-size: 0.75rem;">📋 Скопировать ссылку</button>, затем в приложении INCY нажмите значок «+» (добавить) и вставьте ссылку.
+            </p>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
+          <div style="width: 26px; height: 26px; border-radius: 50%; background: rgba(139,92,246,0.18); color: #c4b5fd; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.8rem;">3</div>
+          <div>
+            <strong style="color: #fff;">Шаг 3: Включите связь</strong>
+            <p style="margin: 0.2rem 0 0 0;">Выберите нужный сервер в списке и нажмите тумблер. Канал 1 Гбит/с готов к работе без ограничений.</p>
           </div>
         </div>
       </div>

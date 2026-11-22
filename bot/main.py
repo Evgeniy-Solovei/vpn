@@ -170,17 +170,17 @@ async def cmd_start(message: Message, command: CommandObject):
     max_dev = devices_info.get('max_devices', 5)
 
     welcome_text = (
-        f"👋 <b>Добро пожаловать в VPN live-dev!</b>\n\n"
-        f"⚡ <b>Быстрый и защищенный VPN без блокировок для РФ и РБ.</b>\n"
-        f"• Протокол: <b>VLESS Reality</b> (маскировка под чистый трафик)\n"
-        f"• Сервер: <b>{server_title}</b> (Пинг: {ping_ms} ms)\n"
-        f"• Скорость: <b>1 Gbps • Безлимит</b>\n"
+        f"👋 <b>Привет! Это VPN live-dev.</b>\n\n"
+        f"Простой и честный сервис без цензуры, замедлений и сложных настроек для РФ и РБ.\n\n"
+        f"✨ YouTube в 4K и Instagram летают, а Госуслуги, Сбер, Т-Банк и маркетплейсы открываются напрямую с вашей сим-карты без капчи и ошибок.\n\n"
+        f"⚡ <b>Ваше подключение:</b>\n"
+        f"• Сервер: <b>{server_title}</b> (пинг: {ping_ms} ms)\n"
+        f"• Скорость: <b>до 1 Гбит/с</b>\n"
         f"{traffic_line}\n"
-        f"• Устройства: <b>{conn_count} из {max_dev} онлайн</b> 📱 (iOS, Android, ПК, ТВ)\n"
-        f"• Белый список РФ: <b>{'ВКЛ (банки напрямую)' if vpn_info.get('whitelist_enabled') else 'ВЫКЛ'}</b>\n\n"
-        f"💰 Ваш баланс: <b>{user_info.get('balance', 15.0)} ₽</b> (хватит на {user_info.get('days_left', 3)} дн.)\n"
-        f"👥 Приглашено друзей: <b>{user_info.get('referrals_count', 0)}</b> (+7 дней за друга)\n\n"
-        f"👇 <i>Нажмите «Подключить в 1 клик» для моментальной настройки приложения INCY:</i>"
+        f"• Устройства: <b>{conn_count} из {max_dev} в сети</b> (iOS, Android, ПК, ТВ)\n"
+        f"• Банки и РФ напрямую: <b>{'включено' if vpn_info.get('whitelist_enabled') else 'выключено'}</b>\n\n"
+        f"🎁 Ваш баланс: <b>{user_info.get('balance', 65.0)} ₽</b> (хватит на {user_info.get('days_left', 10)} дней)\n\n"
+        f"👇 <b>Нажмите «Подключить в 1 клик (INCY)» для быстрой настройки:</b>"
     )
 
     await message.answer(
@@ -262,11 +262,11 @@ async def cb_main_menu(call: CallbackQuery):
         f"🏠 <b>Главное меню VPN live-dev</b>\n\n"
         f"• Баланс: <b>{user_info.get('balance', 0)} ₽</b> (на {user_info.get('days_left', 0)} дн.)\n"
         f"• Сервер: <b>{server_title}</b> ({ping_ms} ms)\n"
-        f"• Скорость: <b>1 Gbps • Безлимит</b>\n"
+        f"• Скорость: <b>до 1 Гбит/с</b>\n"
         f"{traffic_line}\n"
-        f"• Устройства: <b>{conn_count} из {max_dev} онлайн</b> 📱\n"
+        f"• Устройства: <b>{conn_count} из {max_dev} в сети</b> 📱\n"
         f"• Рефералы: <b>{user_info.get('referrals_count', 0)} друзей</b> (+7 дней за друга)\n"
-        f"• Белый список РФ: {'<b>ВКЛ (банки напрямую)</b>' if vpn_info.get('whitelist_enabled') else '<b>ВЫКЛ (весь трафик в VPN)</b>'}"
+        f"• Банки и РФ напрямую: {'<b>ВКЛ</b>' if vpn_info.get('whitelist_enabled') else '<b>ВЫКЛ</b>'}"
     )
     await call.message.edit_text(text, parse_mode="HTML", reply_markup=get_main_menu(vpn_info, user_info, devices_info, traffic_info))
     await call.answer()
@@ -281,15 +281,15 @@ async def cb_view_key(call: CallbackQuery):
     max_dev = vpn_info.get('max_devices', 5)
 
     text = (
-        f"🔑 <b>Ваш доступ к VPN</b>\n\n"
+        f"🔑 <b>Подключение в приложении INCY</b>\n\n"
         f"💡 <b>Всего 2 простых шага (30 секунд):</b>\n"
         f"1️⃣ <b>Шаг 1:</b> Скачайте бесплатное приложение <b>INCY</b>\n"
-        f"2️⃣ <b>Шаг 2:</b> Нажмите <b>«⚡ Подключить в 1 клик»</b> — всё настроится автоматически!\n\n"
-        f"<i>В приложении просто нажмите круглую кнопку «Подключить». Больше ничего настраивать не нужно.</i>\n\n"
+        f"2️⃣ <b>Шаг 2:</b> Нажмите <b>«⚡ Подключить в 1 клик»</b> — все серверы добавятся автоматически!\n\n"
+        f"<i>В приложении выберите страну и нажмите круглую кнопку «Подключить». Больше ничего настраивать не нужно.</i>\n\n"
         f"───────────────\n"
-        f"📋 <b>Для ручной вставки (если нужно):</b>\n"
-        f"<code>{vless_url}</code>\n\n"
-        f"📱 <i>Лимит: до {max_dev} устройств одновременно (телефон, ПК, Smart TV).</i>"
+        f"📋 <b>Ссылка подписки (для ручной вставки в INCY):</b>\n"
+        f"<code>{sub_url}</code>\n\n"
+        f"📱 <i>Лимит: до {max_dev} устройств одновременно (iPhone, Android, ПК, Smart TV).</i>"
     )
     from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
     kb = InlineKeyboardMarkup(inline_keyboard=[

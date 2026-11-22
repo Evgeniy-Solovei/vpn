@@ -116,7 +116,7 @@ def get_referrals_menu(bot_user: str, ref_code: str) -> InlineKeyboardMarkup:
     clean_bot = bot_user or "live_vpn_bot"
     clean_code = ref_code or ""
     bot_link = f"https://t.me/{clean_bot}?start=ref_{clean_code}"
-    share_text = quote(f"🚀 Держи быстрый VPN без блокировок и тормозов! Работает YouTube в 4K и банки напрямую. 3 дня бесплатно: {bot_link}")
+    share_text = quote(f"🚀 Держи быстрый VPN без блокировок и тормозов! Работает YouTube в 4K и банки напрямую. 10 дней бесплатно: {bot_link}")
     share_url = f"https://t.me/share/url?url={quote(bot_link)}&text={share_text}"
 
     return InlineKeyboardMarkup(inline_keyboard=[
@@ -305,14 +305,8 @@ def get_diagnosis_menu(diagnosis: dict) -> InlineKeyboardMarkup:
     from bot.config import SUPPORT_TELEGRAM
     buttons = []
     
-    # 1-click update link
-    happ_url = diagnosis.get('happ_url')
+    # 1-click update link for INCY
     incy_url = diagnosis.get('incy_url')
-    
-    if happ_url:
-        buttons.append([
-            InlineKeyboardButton(text="🔄 Обновить в Happ / Streisand", url=happ_url)
-        ])
     if incy_url:
         buttons.append([
             InlineKeyboardButton(text="⚡ Обновить в INCY (1 клик)", url=incy_url)
