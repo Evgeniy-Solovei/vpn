@@ -13,8 +13,6 @@ from bot.keyboards.inline import (
     get_back_menu,
     get_download_menu,
     get_balance_menu,
-    get_yookassa_tariffs_menu,
-    get_yookassa_pay_button,
     get_devices_menu,
     get_referrals_menu,
     get_servers_menu,
@@ -317,8 +315,8 @@ async def cb_view_balance(call: CallbackQuery):
     await call.answer()
 
 
-@dp.callback_query(F.data == "pay_yookassa")
-async def cb_pay_yookassa(call: CallbackQuery):
+@dp.callback_query(F.data.in_(["pay_cent", "pay_yookassa", "pay_bepaid"]))
+async def cb_pay_cent(call: CallbackQuery):
     from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="💬 Написать создателю (@livedev_by)", url="https://t.me/livedev_by")],
@@ -326,8 +324,7 @@ async def cb_pay_yookassa(call: CallbackQuery):
     ])
     text = (
         "💳 <b>Приём оплат временно в ручном режиме</b>\n\n"
-        "Ребята, нас временно душат платежные системы и налоговая волокита. "
-        "Мы пока настраиваем прямой и независимый прием платежей без посредников и бюрократии.\n\n"
+        "Мы прямо сейчас подключаем новую удобную платёжную систему (Cent.app).\n\n"
         "🎁 <b>Сейчас сервис работает в режиме открытого бесплатного тест-драйва!</b>\n"
         "Всем пользователям дарим бесплатный доступ на максимальной скорости.\n\n"
         "Если вам нужно продлить дни, добавить трафик или поддержать проект — напишите напрямую создателю в Telegram:\n"
@@ -335,16 +332,6 @@ async def cb_pay_yookassa(call: CallbackQuery):
     )
     await call.message.edit_text(text, parse_mode="HTML", reply_markup=kb, disable_web_page_preview=True)
     await call.answer()
-
-
-@dp.callback_query(F.data.startswith("yoo_pay_"))
-async def cb_yoo_pay_amount(call: CallbackQuery):
-    await cb_pay_yookassa(call)
-
-
-@dp.callback_query(F.data == "pay_bepaid")
-async def cb_pay_bepaid(call: CallbackQuery):
-    await cb_pay_yookassa(call)
 
 
 @dp.callback_query(F.data.in_(["view_whitelist", "toggle_whitelist"]))

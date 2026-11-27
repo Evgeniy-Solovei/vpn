@@ -210,16 +210,17 @@ def get_balance_menu() -> InlineKeyboardMarkup:
     buttons = [
         [
             InlineKeyboardButton(
-                text="🇷🇺 Пополнить через ЮKassa (СБП / МИР)",
-                callback_data="pay_yookassa"
+                text="💳 Пополнить баланс",
+                callback_data="pay_cent"
             )
         ],
-        [
-            InlineKeyboardButton(
-                text="🇧🇾 Пополнить через bePaid (РБ / ЕРИП)",
-                callback_data="pay_bepaid"
-            )
-        ],
+        # bePaid (РБ) временно закомментировано
+        # [
+        #     InlineKeyboardButton(
+        #         text="🇧🇾 Пополнить через bePaid (РБ / ЕРИП)",
+        #         callback_data="pay_bepaid"
+        #     )
+        # ],
         [
             InlineKeyboardButton(
                 text="🚀 Открыть Личный кабинет",
@@ -228,46 +229,6 @@ def get_balance_menu() -> InlineKeyboardMarkup:
         ],
         [
             InlineKeyboardButton(text="◀️ В главное меню", callback_data="main_menu")
-        ]
-    ]
-    return InlineKeyboardMarkup(inline_keyboard=buttons)
-
-
-def get_yookassa_tariffs_menu(packages: list = None) -> InlineKeyboardMarkup:
-    buttons = []
-    if packages:
-        for pkg in packages:
-            days = pkg.get('days')
-            price = pkg.get('price_rub')
-            price_int = int(price) if float(price).is_integer() else price
-            badge = f" ({pkg['badge']})" if pkg.get('badge') else ""
-            buttons.append([
-                InlineKeyboardButton(
-                    text=f"{days} дн. — {price_int} ₽{badge}",
-                    callback_data=f"yoo_pay_{days}_{price_int}"
-                )
-            ])
-    else:
-        buttons = [
-            [InlineKeyboardButton(text="30 дн. — 190 ₽ (хит)", callback_data="yoo_pay_30_190")],
-            [InlineKeyboardButton(text="60 дн. — 350 ₽ (выгодно)", callback_data="yoo_pay_60_350")],
-            [InlineKeyboardButton(text="90 дн. — 490 ₽ (максимум)", callback_data="yoo_pay_90_490")],
-        ]
-    buttons.append([InlineKeyboardButton(text="◀️ Назад к балансу", callback_data="view_balance")])
-    return InlineKeyboardMarkup(inline_keyboard=buttons)
-
-
-def get_yookassa_pay_button(checkout_url: str, amount: int, days: int) -> InlineKeyboardMarkup:
-    buttons = [
-        [
-            InlineKeyboardButton(
-                text=f"💳 Оплатить {amount} ₽ в ЮKassa",
-                url=checkout_url
-            )
-        ],
-        [
-            InlineKeyboardButton(text="◀️ К тарифам", callback_data="pay_yookassa"),
-            InlineKeyboardButton(text="🏠 Главное меню", callback_data="main_menu")
         ]
     ]
     return InlineKeyboardMarkup(inline_keyboard=buttons)
