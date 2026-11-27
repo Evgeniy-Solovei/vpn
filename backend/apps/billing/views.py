@@ -633,7 +633,8 @@ def trybit_webhook_view(request):
 
     order = TryBitOrder.objects.filter(order_id=order_id).first() if order_id else None
     if not order and invoice_id:
-        order = TryBitOrder.objects.filter(invoice_uuid=invoice_id).first()
+        inv_variants = [invoice_id, f"INV-{invoice_id}"] if not invoice_id.startswith("INV-") else [invoice_id, invoice_id[4:]]
+        order = TryBitOrder.objects.filter(invoice_uuid__in=inv_variants).first()
 
     if not order:
         logger.info("TryBit callback for unknown/test invoice: order_id=%s invoice_id=%s", order_id, invoice_id)
