@@ -14,6 +14,8 @@ from bot.keyboards.inline import (
     get_download_menu,
     get_balance_menu,
     get_stars_tariffs_menu,
+    get_trybit_tariffs_menu,
+    get_trybit_pay_button,
     get_devices_menu,
     get_referrals_menu,
     get_servers_menu,
@@ -433,23 +435,79 @@ async def cb_refund_star(call: CallbackQuery):
         await call.answer(f"Ошибка возврата: {e}", show_alert=True)
 
 
+@dp.callback_query(F.data == "pay_trybit")
+async def cb_pay_trybit(call: CallbackQuery):
+    packages = []
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            resp = await client.get(f"{WEB_API_URL}/api/billing/tariffs/")
+            if resp.status_code == 200:
+                packages = resp.json().get('packages', [])
+    except Exception:
+        pass
+
+    text = (
+        "💳 <b>Оплата через TryBit</b>\n\n"
+        "Мгновенное зачисление баланса и авто-активация VPN после оплаты.\n"
+        "Выберите нужный тариф:"
+    )
+    await call.message.edit_text(
+        text,
+        parse_mode="HTML",
+        reply_markup=get_trybit_tariffs_menu(packages)
+    )
+    await call.answer()
+
+
+@dp.callback_query(F.data.startswith("trybit_buy_"))
+async def cb_trybit_buy(call: CallbackQuery):
+    try:
+        parts = call.data.split("_")
+        days = int(parts[2])
+        amount = int(parts[3])
+    except Exception:
+        await call.answer("Ошибка тарифа", show_alert=True)
+        return
+
+    await call.answer("Создаю счёт на оплату...")
+    try:
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            resp = await client.post(
+                f"{WEB_API_URL}/api/billing/trybit/create/",
+                json={
+                    "telegram_id": str(call.from_user.id),
+                    "days": days,
+                    "amount": amount,
+                },
+                headers={"Accept": "application/json"}
+            )
+            data = resp.json() if resp.content else {}
+    except Exception as e:
+        logger.error("TryBit bot create error: %s", e)
+        data = {}
+
+    if data.get("success") and data.get("checkout_url"):
+        text = (
+            f"💳 <b>Счёт TryBit создан!</b>\n\n"
+            f"• Тариф: <b>{days} дн.</b>\n"
+            f"• Сумма: <b>{amount} ₽</b>\n\n"
+            f"Нажмите кнопку ниже для оплаты. После подтверждения баланс и доступ к VPN активируются автоматически!"
+        )
+        await call.message.edit_text(
+            text,
+            parse_mode="HTML",
+            reply_markup=get_trybit_pay_button(data["checkout_url"], amount, days)
+        )
+    else:
+        await call.message.edit_text(
+            f"❌ Не удалось создать счёт: {data.get('error', 'попробуйте чуть позже или напишите @livedev_by')}",
+            reply_markup=get_back_menu()
+        )
+
+
 @dp.callback_query(F.data.in_(["pay_cent", "pay_yookassa", "pay_bepaid"]))
 async def cb_pay_cent(call: CallbackQuery):
-    from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="💬 Написать создателю (@livedev_by)", url="https://t.me/livedev_by")],
-        [InlineKeyboardButton(text="◀️ В главное меню", callback_data="main_menu")]
-    ])
-    text = (
-        "💳 <b>Приём оплат временно в ручном режиме</b>\n\n"
-        "Мы прямо сейчас подключаем новую удобную платёжную систему (Cent.app).\n\n"
-        "🎁 <b>Сейчас сервис работает в режиме открытого бесплатного тест-драйва!</b>\n"
-        "Всем пользователям дарим бесплатный доступ на максимальной скорости.\n\n"
-        "Если вам нужно продлить дни, добавить трафик или поддержать проект — напишите напрямую создателю в Telegram:\n"
-        "👉 <b>@livedev_by</b>"
-    )
-    await call.message.edit_text(text, parse_mode="HTML", reply_markup=kb, disable_web_page_preview=True)
-    await call.answer()
+    await cb_pay_trybit(call)
 
 
 @dp.callback_query(F.data.in_(["view_whitelist", "toggle_whitelist"]))

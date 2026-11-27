@@ -210,14 +210,14 @@ def get_balance_menu() -> InlineKeyboardMarkup:
     buttons = [
         [
             InlineKeyboardButton(
-                text="⭐ Оплатить Telegram Stars",
-                callback_data="pay_stars"
+                text="💳 Оплатить через TryBit",
+                callback_data="pay_trybit"
             )
         ],
         [
             InlineKeyboardButton(
-                text="💬 Пополнить через поддержку",
-                callback_data="pay_cent"
+                text="⭐ Оплатить Telegram Stars",
+                callback_data="pay_stars"
             )
         ],
         [
@@ -231,6 +231,40 @@ def get_balance_menu() -> InlineKeyboardMarkup:
         ]
     ]
     return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+
+def get_trybit_tariffs_menu(packages: list = None) -> InlineKeyboardMarkup:
+    buttons = []
+    if packages:
+        for pkg in packages:
+            days = pkg.get('days')
+            price = pkg.get('price_rub')
+            price_int = int(price) if float(price).is_integer() else price
+            badge = f" ({pkg['badge']})" if pkg.get('badge') else ""
+            buttons.append([
+                InlineKeyboardButton(
+                    text=f"💎 {days} дн. — {price_int} ₽{badge}",
+                    callback_data=f"trybit_buy_{days}_{price_int}"
+                )
+            ])
+    else:
+        buttons = [
+            [InlineKeyboardButton(text="💎 30 дн. — 190 ₽ (хит)", callback_data="trybit_buy_30_190")],
+            [InlineKeyboardButton(text="💎 60 дн. — 350 ₽ (выгодно)", callback_data="trybit_buy_60_350")],
+            [InlineKeyboardButton(text="💎 90 дн. — 490 ₽ (максимум)", callback_data="trybit_buy_90_490")],
+        ]
+    buttons.append([InlineKeyboardButton(text="◀️ Назад к балансу", callback_data="view_balance")])
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+
+def get_trybit_pay_button(checkout_url: str, amount: int, days: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=f"💳 Перейти к оплате ({amount} ₽)", url=checkout_url)],
+        [
+            InlineKeyboardButton(text="◀️ К тарифам", callback_data="pay_trybit"),
+            InlineKeyboardButton(text="🏠 Главное меню", callback_data="main_menu"),
+        ]
+    ])
 
 
 def get_stars_tariffs_menu(is_admin: bool = False) -> InlineKeyboardMarkup:
