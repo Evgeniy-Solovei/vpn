@@ -13,7 +13,7 @@ from django.http import JsonResponse, HttpResponse
 from django.contrib import messages
 from django.conf import settings
 from apps.accounts.models import CustomUser
-from .models import TariffPlan, SubscriptionPackage, Transaction, PromoCode, PaymentOrder, CentOrder
+from .models import TariffPlan, SubscriptionPackage, Transaction, PromoCode, PaymentOrder, CentOrder, TryBitOrder
 
 logger = logging.getLogger(__name__)
 
@@ -402,14 +402,187 @@ def bepaid_mock_pay_view(request, order_id):
 
 
 # ==========================================
-# TRYBIT PAYMENT GATEWAY (app.trybit.com)
+# TRYBIT PAYMENT GATEWAY (app.trybit.com / API v2)
 # ==========================================
+
+def _verify_trybit_jwt(token_str: str, secret_key: str) -> dict | None:
+    """
+    Verifies HS256 JWT token sent by TryBit in callback requests using TRYBIT_SECRET_KEY.
+    Returns decoded payload dict if valid, None otherwise.
+    """
+    if not token_str or not secret_key:
+        return None
+    try:
+        parts = str(token_str).strip().split('.')
+        if len(parts) != 3:
+            return None
+        header_b64, payload_b64, sig_b64 = parts
+        signing_input = f"{header_b64}.{payload_b64}".encode('utf-8')
+        expected_sig = hmac.new(secret_key.encode('utf-8'), signing_input, hashlib.sha256).digest()
+        expected_b64 = base64.urlsafe_b64encode(expected_sig).rstrip(b'=').decode('utf-8')
+        if not hmac.compare_digest(expected_b64, sig_b64):
+            return None
+        padded = payload_b64 + '=' * (-len(payload_b64) % 4)
+        return json.loads(base64.urlsafe_b64decode(padded).decode('utf-8'))
+    except Exception:
+        return None
+
+
+@csrf_exempt
+def trybit_create_payment_view(request):
+    """
+    Creates an invoice via TryBit POST /v2/invoice/create.
+    Supports web form POST and AJAX/Bot JSON requests.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Method not allowed'}, status=405)
+
+    user = None
+    if request.user.is_authenticated:
+        user = request.user
+    else:
+        try:
+            data = json.loads(request.body.decode('utf-8')) if request.body else {}
+            if data.get('telegram_id'):
+                user = CustomUser.objects.filter(telegram_id=str(data.get('telegram_id'))).first()
+            elif data.get('user_id'):
+                user = CustomUser.objects.filter(id=data.get('user_id')).first()
+        except Exception:
+            pass
+
+    if not user:
+        if request.headers.get('Accept') == 'application/json' or request.content_type == 'application/json':
+            return JsonResponse({'success': False, 'error': 'Пользователь не найден'}, status=404)
+        messages.error(request, "Для пополнения необходимо авторизоваться")
+        return redirect('login')
+
+    is_json = (
+        request.headers.get('Accept') == 'application/json' or
+        request.content_type == 'application/json' or
+        request.headers.get('X-Requested-With') == 'XMLHttpRequest' or
+        request.POST.get('format') == 'json'
+    )
+
+    package_id = None
+    days_req = None
+    amount_str = None
+
+    if request.content_type == 'application/json' and request.body:
+        try:
+            payload_data = json.loads(request.body.decode('utf-8'))
+            package_id = payload_data.get('package_id')
+            days_req = payload_data.get('days')
+            amount_str = payload_data.get('amount')
+        except Exception:
+            pass
+    else:
+        package_id = request.POST.get('package_id')
+        days_req = request.POST.get('days')
+        amount_str = request.POST.get('amount')
+
+    packages = SubscriptionPackage.get_active_packages()
+    pkg = None
+    if package_id:
+        pkg = packages.filter(id=package_id).first()
+    elif days_req:
+        pkg = packages.filter(days=days_req).first()
+
+    if pkg:
+        amount_rub = pkg.price_rub
+        days = pkg.days
+    elif amount_str:
+        try:
+            amount_rub = Decimal(str(amount_str))
+            if amount_rub < Decimal('10'):
+                amount_rub = Decimal('10.00')
+        except Exception:
+            amount_rub = Decimal('190.00')
+        daily_price = user.daily_deduction or Decimal('6.33')
+        days = max(1, int(amount_rub / daily_price))
+    else:
+        pkg = packages.filter(is_featured=True).first() or packages.first()
+        if pkg:
+            amount_rub = pkg.price_rub
+            days = pkg.days
+        else:
+            amount_rub = Decimal('190.00')
+            days = 30
+
+    shop_id = getattr(settings, 'TRYBIT_SHOP_ID', 'ObCl9Z1l9zcskGZf')
+    api_key = getattr(settings, 'TRYBIT_API_KEY', '')
+    api_url = getattr(settings, 'TRYBIT_API_URL', 'https://api.trybit.com/v2').rstrip('/')
+
+    if not api_key or not shop_id:
+        msg = "Платёжный шлюз TryBit не настроен."
+        if is_json:
+            return JsonResponse({'success': False, 'error': msg}, status=503)
+        messages.error(request, msg)
+        return redirect('tariffs')
+
+    order_id = f"LD-TB-{uuid.uuid4().hex[:10].upper()}"
+    payload = {
+        'amount': float(amount_rub),
+        'shop_id': shop_id,
+        'currency': 'RUB',
+        'order_id': order_id,
+    }
+    if user.email:
+        payload['email'] = user.email
+
+    try:
+        with httpx.Client(timeout=12.0, trust_env=False) as client:
+            resp = client.post(
+                f"{api_url}/invoice/create",
+                json=payload,
+                headers={
+                    'Authorization': f"Token {api_key}",
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                }
+            )
+            res_json = resp.json() if resp.content else {}
+            result = res_json.get('result') or {}
+            pay_url = result.get('link', '')
+            invoice_uuid = result.get('uuid', '')
+
+            if resp.status_code in (200, 201) and res_json.get('status') == 'success' and pay_url:
+                order = TryBitOrder.objects.create(
+                    order_id=order_id,
+                    invoice_uuid=invoice_uuid,
+                    user=user,
+                    amount_rub=amount_rub,
+                    days=days,
+                    status=TryBitOrder.Status.PENDING,
+                    pay_url=pay_url,
+                )
+                if is_json:
+                    return JsonResponse({
+                        'success': True,
+                        'order_id': order.order_id,
+                        'invoice_uuid': order.invoice_uuid,
+                        'amount_rub': f"{order.amount_rub:.2f}",
+                        'days': order.days,
+                        'checkout_url': order.pay_url,
+                    })
+                return redirect(order.pay_url)
+            else:
+                logger.error("TryBit invoice/create error %s: %s", resp.status_code, resp.text)
+                err_msg = "Ошибка создания счёта в TryBit. Попробуйте позже."
+    except Exception as e:
+        logger.exception("TryBit invoice/create exception: %s", e)
+        err_msg = "Не удалось соединиться с платёжным шлюзом TryBit."
+
+    if is_json:
+        return JsonResponse({'success': False, 'error': err_msg}, status=502)
+    messages.error(request, err_msg)
+    return redirect('tariffs')
+
 
 @csrf_exempt
 def trybit_success_view(request):
     """URL успешной оплаты для TryBit."""
     if request.user.is_authenticated:
-        messages.success(request, "🎉 Оплата прошла успешно! Подписка и баланс скоро активируются.")
+        messages.success(request, "🎉 Оплата прошла успешно! Подписка и баланс активированы.")
         return redirect('dashboard')
     return redirect('/dashboard/?payment=success')
 
@@ -425,8 +598,51 @@ def trybit_fail_view(request):
 
 @csrf_exempt
 def trybit_webhook_view(request):
-    """URL для уведомлений (Callback) от TryBit."""
-    logger.info("TryBit callback received (%s): %s", request.method, request.body.decode('utf-8', errors='ignore')[:1000])
+    """
+    URL для уведомлений (Callback) от TryBit.
+    Verifies HS256 JWT token using TRYBIT_SECRET_KEY.
+    """
+    if request.method != 'POST':
+        return HttpResponse('Method not allowed', status=405)
+
+    params = {}
+    if request.POST:
+        params = request.POST
+    elif request.body:
+        try:
+            params = json.loads(request.body.decode('utf-8'))
+        except Exception:
+            params = {}
+
+    status_val = str(params.get('status', '')).lower()
+    invoice_id = str(params.get('invoice_id', '')).strip()
+    order_id = str(params.get('order_id', '')).strip()
+    token_str = str(params.get('token', '')).strip()
+
+    logger.info("TryBit callback received: status=%s invoice_id=%s order_id=%s", status_val, invoice_id, order_id)
+
+    secret_key = getattr(settings, 'TRYBIT_SECRET_KEY', '')
+    if secret_key and token_str:
+        decoded = _verify_trybit_jwt(token_str, secret_key)
+        if decoded is None:
+            logger.warning("TryBit callback invalid JWT signature for order_id=%s invoice_id=%s", order_id, invoice_id)
+            return HttpResponse('Invalid signature', status=403)
+
+    if not order_id and not invoice_id:
+        return HttpResponse('OK', status=200)
+
+    order = TryBitOrder.objects.filter(order_id=order_id).first() if order_id else None
+    if not order and invoice_id:
+        order = TryBitOrder.objects.filter(invoice_uuid=invoice_id).first()
+
+    if not order:
+        logger.info("TryBit callback for unknown/test invoice: order_id=%s invoice_id=%s", order_id, invoice_id)
+        return HttpResponse('OK', status=200)
+
+    if status_val == 'success':
+        order.complete_payment(invoice_uuid=invoice_id)
+        logger.info("TryBit order %s (%s ₽) marked PAID", order.order_id, order.amount_rub)
+
     return HttpResponse('OK', status=200)
 
 

@@ -859,12 +859,72 @@ function initPromoCode() {
 }
 
 // ==========================================
-// 8.7. DYNAMIC CHECKOUT MODAL (CENT.APP)
+// 8.7. DYNAMIC CHECKOUT MODAL (TRYBIT)
 // ==========================================
 function initPaymentModal() {
   const payModal = document.getElementById('pay-modal');
   if (!payModal) return;
-  // Cent.app checkout wiring will be added after API keys & shop_id are configured.
+
+  let selectedPkgId = null;
+  let priceRub = '190';
+
+  const updateSubmitButton = () => {
+    const btn = document.getElementById('btn-submit-pay');
+    if (btn) btn.textContent = `💳 Оплатить ${priceRub} ₽ через TryBit`;
+  };
+
+  const firstPkg = payModal.querySelector('.package-select-card.selected') || payModal.querySelector('.package-select-card');
+  if (firstPkg) {
+    firstPkg.classList.add('selected');
+    selectedPkgId = firstPkg.getAttribute('data-pkg-id');
+    priceRub = firstPkg.getAttribute('data-price-rub') || '190';
+    updateSubmitButton();
+  }
+
+  payModal.querySelectorAll('.package-select-card').forEach(card => {
+    card.addEventListener('click', () => {
+      payModal.querySelectorAll('.package-select-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedPkgId = card.getAttribute('data-pkg-id');
+      priceRub = card.getAttribute('data-price-rub') || '190';
+      updateSubmitButton();
+    });
+  });
+
+  const submitBtn = document.getElementById('btn-submit-pay');
+  if (submitBtn) {
+    submitBtn.addEventListener('click', async () => {
+      submitBtn.disabled = true;
+      const oldText = submitBtn.textContent;
+      submitBtn.textContent = 'Создание счёта...';
+
+      try {
+        const res = await fetch('/billing/trybit/create/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken'),
+            'Accept': 'application/json'
+          },
+          credentials: 'same-origin',
+          body: JSON.stringify({ package_id: selectedPkgId })
+        });
+        const data = await res.json();
+        if (data.success && data.checkout_url) {
+          window.location.href = data.checkout_url;
+        } else {
+          showToast(data.error || 'Ошибка создания платежа');
+          submitBtn.disabled = false;
+          submitBtn.textContent = oldText;
+        }
+      } catch (e) {
+        console.error('TryBit checkout error:', e);
+        showToast('Ошибка соединения');
+        submitBtn.disabled = false;
+        submitBtn.textContent = oldText;
+      }
+    });
+  }
 }
 
 // ==========================================

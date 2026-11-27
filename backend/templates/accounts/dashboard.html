@@ -466,13 +466,13 @@
       </a>
     </div>
 
-    <!-- Package preview (read-only tariff info) -->
+    <!-- Package select & TryBit checkout -->
     <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">
-      Тарифная сетка сервиса
+      Выберите тариф для оплаты через TryBit
     </div>
-    <div class="package-select-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin-bottom: 1.25rem;">
+    <div class="package-select-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin-bottom: 1rem;">
       {% for pkg in packages %}
-        <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 0.75rem 0.65rem; text-align: center;">
+        <div class="package-select-card {% if pkg.is_featured %}selected{% endif %}" data-pkg-id="{{ pkg.id }}" data-price-rub="{{ pkg.price_rub|floatformat:0 }}" style="cursor: pointer; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 0.75rem 0.65rem; text-align: center; transition: all 0.2s;">
           <div style="font-size: 0.88rem; font-weight: 800; color: #fff;">{{ pkg.name }}</div>
           <div style="font-size: 1.15rem; font-weight: 800; color: #34d399; margin: 0.15rem 0;">{{ pkg.price_rub|floatformat:0 }} ₽</div>
           <div style="font-size: 0.7rem; color: var(--text-dim);">{{ pkg.daily_rub }} ₽ / день</div>
@@ -480,6 +480,9 @@
       {% endfor %}
     </div>
 
+    <button type="button" id="btn-submit-pay" class="btn btn-primary btn-block" style="margin-bottom: 0.6rem; padding: 0.85rem; font-size: 0.95rem; font-weight: 700; background: linear-gradient(135deg, #06b6d4, #8b5cf6); border: none;">
+      💳 Оплатить через TryBit
+    </button>
     <button type="button" class="btn btn-secondary btn-block modal-close" style="font-size: 0.85rem;">Закрыть</button>
   </div>
 </div>

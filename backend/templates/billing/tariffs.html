@@ -71,22 +71,32 @@
     </a>
   </div>
 
-  <!-- Unified Payment Card (Cent.app integration in progress; bePaid RB commented out) -->
+  <!-- Unified Payment Card (TryBit) -->
   <div class="glass-card" style="padding: 2rem;">
-    <h3 style="font-size: 1.3rem; font-weight: 800; color: #fff; margin-bottom: 0.35rem;">Пакеты подписки</h3>
+    <h3 style="font-size: 1.3rem; font-weight: 800; color: #fff; margin-bottom: 0.35rem;">Онлайн-оплата подписки</h3>
     <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
-      Доступные пакеты подписки.
+      Мгновенное автоматическое пополнение баланса через TryBit (USDT, TON, BTC и др.).
     </p>
 
-    <div class="days-selector-grid" style="gap: 0.5rem; margin-bottom: 1.25rem;">
-      {% for pkg in packages %}
-        <div class="glass-card" style="padding: 0.85rem; text-align: center; border-color: {% if pkg.is_featured %}var(--accent-emerald){% else %}var(--border-subtle){% endif %};">
-          <div style="font-weight: 800; color: #fff; font-size: 1rem;">{{ pkg.days }} дн.</div>
-          <div style="font-size: 1.15rem; font-weight: 800; color: #34d399; margin: 0.2rem 0;">{{ pkg.price_rub }} ₽</div>
-          {% if pkg.badge %}<span style="font-size: 0.7rem; color: #c084fc;">{{ pkg.badge }}</span>{% endif %}
-        </div>
-      {% endfor %}
-    </div>
+    <form method="post" action="{% url 'trybit_create' %}">
+      {% csrf_token %}
+      <div class="days-selector-grid" style="gap: 0.5rem; margin-bottom: 1.25rem;">
+        {% for pkg in packages %}
+          <button type="button" class="btn {% if pkg.is_featured %}btn-primary{% else %}btn-secondary{% endif %} period-btn" onclick="setPeriod({{ pkg.days }}, {{ pkg.price_rub }}, this);">
+            {{ pkg.days }} дн. — {{ pkg.price_rub|floatformat:0 }} ₽{% if pkg.badge %} • {{ pkg.badge }}{% endif %}
+          </button>
+        {% endfor %}
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1.25rem;">
+        <label class="form-label" for="amount">Сумма к пополнению (₽)</label>
+        <input type="number" name="amount" id="amount" value="{% for p in packages %}{% if p.is_featured %}{{ p.price_rub|floatformat:0 }}{% endif %}{% empty %}190{% endfor %}" min="10" step="1" class="form-input" style="font-size: 1.25rem; font-weight: 700;">
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" style="padding: 1rem; font-size: 1.05rem; background: linear-gradient(135deg, #06b6d4, #8b5cf6);">
+        💳 Перейти к оплате через TryBit
+      </button>
+    </form>
 
     {% comment %}
     <!-- 2. REGION: BELARUS (bePaid / Белкарт / ЕРИП) - временно закомментировано -->
@@ -96,4 +106,19 @@
     {% endcomment %}
   </div>
 </div>
+
+<script>
+  function selectPlan(dailyPrice, planName) {
+    const amountInput = document.getElementById('amount');
+    if (amountInput) amountInput.value = Math.round(parseFloat(dailyPrice) * 30);
+  }
+  function setPeriod(days, amount, targetBtn) {
+    const amountInput = document.getElementById('amount');
+    if (amountInput) amountInput.value = Math.round(parseFloat(amount));
+    document.querySelectorAll('.period-btn').forEach(btn => {
+      btn.className = 'btn btn-secondary period-btn';
+    });
+    if (targetBtn) targetBtn.className = 'btn btn-primary period-btn';
+  }
+</script>
 {% endblock %}

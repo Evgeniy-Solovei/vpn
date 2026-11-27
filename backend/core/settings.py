@@ -179,8 +179,10 @@ GOOGLE_CLIENT_SECRET = os.getenv('GOOGLE_CLIENT_SECRET', '')
 # BEPAID_CHECKOUT_URL = os.getenv('BEPAID_CHECKOUT_URL', 'https://checkout.bepaid.by/ctp/api/checkouts')
 
 # TryBit Payment Settings (app.trybit.com)
+TRYBIT_SHOP_ID = os.getenv('TRYBIT_SHOP_ID', 'ObCl9Z1l9zcskGZf')
 TRYBIT_API_KEY = os.getenv('TRYBIT_API_KEY', '')
 TRYBIT_SECRET_KEY = os.getenv('TRYBIT_SECRET_KEY', '')
+TRYBIT_API_URL = os.getenv('TRYBIT_API_URL', 'https://api.trybit.com/v2')
 
 # ==========================================
 # 90-Day Cached Session & Persistent Device Auth

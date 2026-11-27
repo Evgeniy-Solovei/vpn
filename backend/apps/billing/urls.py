@@ -11,6 +11,7 @@ urlpatterns = [
     # path('bepaid/webhook/', views.bepaid_webhook_view, name='bepaid_webhook'),
     # path('bepaid/mock-pay/<str:order_id>/', views.bepaid_mock_pay_view, name='bepaid_mock_pay'),
     # TryBit (app.trybit.com)
+    path('trybit/create/', views.trybit_create_payment_view, name='trybit_create'),
     path('trybit/success/', views.trybit_success_view, name='trybit_success'),
     path('trybit/fail/', views.trybit_fail_view, name='trybit_fail'),
     path('trybit/webhook/', views.trybit_webhook_view, name='trybit_webhook'),

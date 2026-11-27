@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import TariffPlan, SubscriptionPackage, Transaction, PromoCode, PaymentOrder, CentOrder
+from .models import TariffPlan, SubscriptionPackage, Transaction, PromoCode, PaymentOrder, CentOrder, TryBitOrder
 
 @admin.register(SubscriptionPackage)
 class SubscriptionPackageAdmin(admin.ModelAdmin):
@@ -39,6 +39,19 @@ class PaymentOrderAdmin(admin.ModelAdmin):
     actions = ['mark_order_paid']
 
     @admin.action(description="Активировать заказ вручную (Оплачен)")
+    def mark_order_paid(self, request, queryset):
+        for order in queryset:
+            order.complete_payment()
+
+
+@admin.register(TryBitOrder)
+class TryBitOrderAdmin(admin.ModelAdmin):
+    list_display = ('order_id', 'invoice_uuid', 'user', 'amount_rub', 'days', 'status', 'created_at', 'paid_at')
+    list_filter = ('status', 'created_at')
+    search_fields = ('order_id', 'invoice_uuid', 'user__username', 'user__email')
+    actions = ['mark_order_paid']
+
+    @admin.action(description="Активировать заказ TryBit вручную (Оплачен)")
     def mark_order_paid(self, request, queryset):
         for order in queryset:
             order.complete_payment()

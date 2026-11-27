@@ -102,6 +102,7 @@ class Transaction(models.Model):
     PAYMENT_METHODS = [
         ('sbp', 'СБП (Система быстрых платежей)'),
         ('mir', 'Банковская карта МИР'),
+        ('trybit', 'TryBit (Карты / СБП / Криптовалюта)'),
         ('cent', 'Cent.app (СБП / Банковская карта)'),
         ('yookassa', 'ЮKassa (СБП / Карты РФ / SberPay / T-Pay)'),
         ('bepaid', 'bePaid (Карты РБ / ЕРИП / МИР)'),
@@ -501,6 +502,84 @@ class CentOrder(models.Model):
 
     def __str__(self):
         return f"Cent.app {self.order_id} ({self.user.username}, {self.amount_rub} ₽, {self.status})"
+
+
+class TryBitOrder(models.Model):
+    """
+    Order tracking for TryBit (app.trybit.com) payment gateway.
+    """
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Ожидает оплаты'
+        PAID = 'paid', 'Оплачен'
+        CANCELED = 'canceled', 'Отменен'
+
+    order_id = models.CharField(max_length=64, unique=True, verbose_name="ID Заказа")
+    invoice_uuid = models.CharField(max_length=64, blank=True, db_index=True, verbose_name="UUID счета TryBit")
+    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='trybit_orders', verbose_name="Пользователь")
+    amount_rub = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('190.00'), verbose_name="Сумма (RUB)")
+    days = models.PositiveIntegerField(default=30, verbose_name="Дней подписки")
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING, verbose_name="Статус")
+    pay_url = models.URLField(max_length=500, blank=True, verbose_name="Ссылка на оплату TryBit")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Создан")
+    paid_at = models.DateTimeField(null=True, blank=True, verbose_name="Оплачен")
+
+    class Meta:
+        verbose_name = "Заказ TryBit"
+        verbose_name_plural = "Заказы TryBit"
+        ordering = ['-created_at']
+
+    def complete_payment(self, invoice_uuid: str = ""):
+        if self.status != self.Status.PAID:
+            from django.utils import timezone
+            self.status = self.Status.PAID
+            self.paid_at = timezone.now()
+            if invoice_uuid:
+                self.invoice_uuid = invoice_uuid
+            self.user.balance += self.amount_rub
+            self.user.save(update_fields=['balance'])
+            self.save(update_fields=['status', 'paid_at', 'invoice_uuid'])
+            try:
+                self.user.sync_vpn_access()
+            except Exception:
+                pass
+
+            Transaction.objects.create(
+                user=self.user,
+                amount=self.amount_rub,
+                payment_method='trybit',
+                status='completed',
+                external_id=self.invoice_uuid or self.order_id,
+                description=f"Оплата через TryBit ({self.amount_rub} ₽ / {self.days} дн.)"
+            )
+
+            # Referral reward (7 days on first payment)
+            if self.user.referred_by:
+                completed_count = Transaction.objects.filter(user=self.user, status='completed').count()
+                if completed_count == 1:
+                    referrer = self.user.referred_by
+                    bonus_days = Decimal('7')
+                    daily_price = referrer.daily_deduction or Decimal('6.33')
+                    referrer.balance += bonus_days * daily_price
+                    referrer.save(update_fields=['balance'])
+                    notify_telegram_user(
+                        referrer,
+                        f"🎁 <b>Реферальный бонус!</b>\n\n"
+                        f"Ваш друг <b>{self.user.username}</b> пополнил баланс через TryBit.\n"
+                        f"Вам начислено <b>+7 дней</b> бесплатного VPN (+{bonus_days * daily_price} ₽)!"
+                    )
+
+            notify_telegram_user(
+                self.user,
+                f"🎉 <b>Оплата через TryBit успешно зачислена!</b>\n\n"
+                f"• Сумма: <b>{self.amount_rub} ₽</b>\n"
+                f"• Добавлено дней: <b>+{self.days} дн.</b>\n"
+                f"• Баланс: <b>{self.user.balance} ₽</b> ({self.user.days_left} дн.)\n"
+                f"• Доступ к VPN активен. Приятного пользования 🚀"
+            )
+
+    def __str__(self):
+        return f"TryBit {self.order_id} ({self.user.username}, {self.amount_rub} ₽, {self.status})"
+
 
 
 

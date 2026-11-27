@@ -163,6 +163,76 @@ class BillingTestCase(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.content.decode('utf-8'), 'ei50xjpby9cis0tn0n1glkoj4pr68vi6')
 
+    def test_trybit_invoice_create_and_jwt_callback(self):
+        """TryBit invoice creation and HS256 JWT callback verification credit balance."""
+        import base64
+        import hashlib
+        import hmac
+        import json
+        from unittest.mock import patch, MagicMock
+        from django.test import override_settings
+        from apps.billing.models import TryBitOrder
+
+        secret = 'test_trybit_secret_key'
+        api_key = 'test_trybit_jwt_api_key'
+
+        with override_settings(TRYBIT_API_KEY=api_key, TRYBIT_SECRET_KEY=secret, TRYBIT_SHOP_ID='ObCl9Z1l9zcskGZf'):
+            mock_resp = MagicMock()
+            mock_resp.status_code = 200
+            mock_resp.content = b'{"status": "success"}'
+            mock_resp.json.return_value = {
+                'status': 'success',
+                'result': {
+                    'uuid': 'INV-1RRQ0JPB',
+                    'link': 'https://pay.trybit.com/1RRQ0JPB',
+                }
+            }
+            mock_client = MagicMock()
+            mock_client.__enter__.return_value.post.return_value = mock_resp
+
+            with patch('apps.billing.views.httpx.Client', return_value=mock_client):
+                resp_create = self.client.post(
+                    reverse('trybit_create'),
+                    data={'amount': '190.00'},
+                    HTTP_ACCEPT='application/json'
+                )
+            self.assertEqual(resp_create.status_code, 200)
+            cdata = resp_create.json()
+            self.assertTrue(cdata['success'])
+            self.assertEqual(cdata['invoice_uuid'], 'INV-1RRQ0JPB')
+            self.assertEqual(cdata['checkout_url'], 'https://pay.trybit.com/1RRQ0JPB')
+
+            order = TryBitOrder.objects.get(order_id=cdata['order_id'])
+            initial_balance = self.user.balance
+
+            # Invalid JWT signature -> 403
+            resp_bad = self.client.post(reverse('trybit_webhook'), {
+                'status': 'success',
+                'invoice_id': 'INV-1RRQ0JPB',
+                'order_id': order.order_id,
+                'token': 'a.b.bad_sig'
+            })
+            self.assertEqual(resp_bad.status_code, 403)
+
+            # Valid HS256 JWT signature -> 200 & credits balance
+            h_b64 = base64.urlsafe_b64encode(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode()).rstrip(b'=').decode()
+            p_b64 = base64.urlsafe_b64encode(json.dumps({'id': 'INV-1RRQ0JPB'}).encode()).rstrip(b'=').decode()
+            sig = hmac.new(secret.encode(), f"{h_b64}.{p_b64}".encode(), hashlib.sha256).digest()
+            s_b64 = base64.urlsafe_b64encode(sig).rstrip(b'=').decode()
+            valid_jwt = f"{h_b64}.{p_b64}.{s_b64}"
+
+            resp_ok = self.client.post(reverse('trybit_webhook'), {
+                'status': 'success',
+                'invoice_id': 'INV-1RRQ0JPB',
+                'order_id': order.order_id,
+                'token': valid_jwt
+            })
+            self.assertEqual(resp_ok.status_code, 200)
+            order.refresh_from_db()
+            self.user.refresh_from_db()
+            self.assertEqual(order.status, TryBitOrder.Status.PAID)
+            self.assertEqual(self.user.balance, initial_balance + Decimal('190.00'))
+
     def test_legal_page_renders_requisites(self):
         """Legal and requisites page renders 54-FZ requisites, UNP, and INN."""
         resp = self.client.get(reverse('legal'))
