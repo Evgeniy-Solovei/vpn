@@ -20,6 +20,7 @@ urlpatterns = [
     path('billing/tariffs/', views.tariffs_list_api, name='api_tariffs_list'),
     path('billing/deposit/', views.api_deposit_view, name='api_deposit'),
     path('billing/activate-promo/', views.activate_promo_api, name='api_activate_promo'),
+    path('billing/cent/create/', views.cent_create_api, name='api_cent_create'),
     # path('billing/bepaid/checkout/', views.bepaid_checkout_api, name='api_bepaid_checkout'),
     path('tg/diagnose-vpn/', views.tg_diagnose_vpn_view, name='api_tg_diagnose_vpn'),
 ]

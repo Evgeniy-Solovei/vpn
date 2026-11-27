@@ -102,6 +102,7 @@ class Transaction(models.Model):
     PAYMENT_METHODS = [
         ('sbp', 'СБП (Система быстрых платежей)'),
         ('mir', 'Банковская карта МИР'),
+        ('cent', 'Cent.app (СБП / Банковская карта)'),
         ('yookassa', 'ЮKassa (СБП / Карты РФ / SberPay / T-Pay)'),
         ('bepaid', 'bePaid (Карты РБ / ЕРИП / МИР)'),
         ('tpay', 'T-Pay'),
@@ -388,5 +389,118 @@ class YooKassaOrder(models.Model):
 
     def __str__(self):
         return f"ЮKassa {self.order_id} ({self.user.username}, {self.amount_rub} ₽, {self.status})"
+
+
+class CentOrder(models.Model):
+    """
+    Order tracking for Cent.app payment gateway (SBP, Bank Cards).
+    """
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Ожидает оплаты'
+        PAID = 'paid', 'Оплачен'
+        CANCELED = 'canceled', 'Отменен'
+        REFUNDED = 'refunded', 'Возврат средств'
+        CHARGEBACK = 'chargeback', 'Чарджбэк'
+
+    order_id = models.CharField(max_length=64, unique=True, verbose_name="ID Заказа (InvId)")
+    bill_id = models.CharField(max_length=64, blank=True, db_index=True, verbose_name="ID счета Cent.app (bill_id)")
+    trs_id = models.CharField(max_length=64, blank=True, verbose_name="ID транзакции (TrsId)")
+    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='cent_orders', verbose_name="Пользователь")
+    amount_rub = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('190.00'), verbose_name="Сумма (RUB)")
+    days = models.PositiveIntegerField(default=30, verbose_name="Дней подписки")
+    payment_method = models.CharField(max_length=32, default='SBP', verbose_name="Метод оплаты")
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING, verbose_name="Статус")
+    link_page_url = models.URLField(max_length=500, blank=True, verbose_name="Ссылка на оплату")
+    link_url = models.URLField(max_length=500, blank=True, verbose_name="Ссылка на QR")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Создан")
+    paid_at = models.DateTimeField(null=True, blank=True, verbose_name="Оплачен")
+
+    class Meta:
+        verbose_name = "Заказ Cent.app"
+        verbose_name_plural = "Заказы Cent.app"
+        ordering = ['-created_at']
+
+    def complete_payment(self, trs_id: str = ""):
+        if self.status != self.Status.PAID:
+            from django.utils import timezone
+            self.status = self.Status.PAID
+            self.paid_at = timezone.now()
+            if trs_id:
+                self.trs_id = trs_id
+            self.user.balance += self.amount_rub
+            self.user.save(update_fields=['balance'])
+            self.save(update_fields=['status', 'paid_at', 'trs_id'])
+            try:
+                self.user.sync_vpn_access()
+            except Exception:
+                pass
+
+            Transaction.objects.create(
+                user=self.user,
+                amount=self.amount_rub,
+                payment_method='cent',
+                status='completed',
+                external_id=self.trs_id or self.bill_id or self.order_id,
+                description=f"Оплата через Cent.app ({self.amount_rub} ₽ / {self.days} дн.)"
+            )
+
+            # Referral reward (7 days on first payment)
+            if self.user.referred_by:
+                completed_count = Transaction.objects.filter(user=self.user, status='completed').count()
+                if completed_count == 1:
+                    referrer = self.user.referred_by
+                    bonus_days = Decimal('7')
+                    daily_price = referrer.daily_deduction or Decimal('6.33')
+                    referrer.balance += bonus_days * daily_price
+                    referrer.save(update_fields=['balance'])
+                    notify_telegram_user(
+                        referrer,
+                        f"🎁 <b>Реферальный бонус!</b>\n\n"
+                        f"Ваш друг <b>{self.user.username}</b> пополнил баланс.\n"
+                        f"Вам начислено <b>+7 дней</b> бесплатного VPN (+{bonus_days * daily_price} ₽)!"
+                    )
+
+            notify_telegram_user(
+                self.user,
+                f"🎉 <b>Оплата успешно зачислена!</b>\n\n"
+                f"• Сумма: <b>{self.amount_rub} ₽</b>\n"
+                f"• Добавлено дней: <b>+{self.days} дн.</b>\n"
+                f"• Баланс: <b>{self.user.balance} ₽</b> ({self.user.days_left} дн.)\n"
+                f"• Доступ к VPN активен. Приятного пользования 🚀"
+            )
+
+    def revert_payment(self, reason: str = 'refund', amount: Decimal = None):
+        """Reverts balance and logs refund/chargeback."""
+        if self.status in (self.Status.REFUNDED, self.Status.CHARGEBACK):
+            return
+        deduct = amount if amount is not None else self.amount_rub
+        self.status = self.Status.CHARGEBACK if reason == 'chargeback' else self.Status.REFUNDED
+        self.save(update_fields=['status'])
+
+        self.user.balance = max(Decimal('0.00'), self.user.balance - deduct)
+        self.user.save(update_fields=['balance'])
+        try:
+            self.user.sync_vpn_access()
+        except Exception:
+            pass
+
+        label = "Чарджбэк" if reason == 'chargeback' else "Возврат средств"
+        Transaction.objects.create(
+            user=self.user,
+            amount=-deduct,
+            payment_method='cent',
+            status='failed',
+            external_id=self.trs_id or self.bill_id or self.order_id,
+            description=f"{label} Cent.app ({deduct} ₽)"
+        )
+        notify_telegram_user(
+            self.user,
+            f"⚠️ <b>{label} по заказу {self.order_id}</b>\n\n"
+            f"С баланса списано <b>{deduct} ₽</b>. Текущий баланс: <b>{self.user.balance} ₽</b>."
+        )
+
+    def __str__(self):
+        return f"Cent.app {self.order_id} ({self.user.username}, {self.amount_rub} ₽, {self.status})"
+
 
 

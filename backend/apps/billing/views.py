@@ -2,6 +2,7 @@ import uuid
 import json
 import base64
 import hmac
+import hashlib
 import logging
 import httpx
 from decimal import Decimal
@@ -12,7 +13,7 @@ from django.http import JsonResponse, HttpResponse
 from django.contrib import messages
 from django.conf import settings
 from apps.accounts.models import CustomUser
-from .models import TariffPlan, SubscriptionPackage, Transaction, PromoCode, PaymentOrder
+from .models import TariffPlan, SubscriptionPackage, Transaction, PromoCode, PaymentOrder, CentOrder
 
 logger = logging.getLogger(__name__)
 
@@ -401,48 +402,359 @@ def bepaid_mock_pay_view(request, order_id):
 
 
 # ==========================================
-# CENT.APP PAYMENT GATEWAY CALLBACKS & REDIRECTS
+# CENT.APP PAYMENT GATEWAY (API v1)
 # ==========================================
 
+def _extract_cent_params(request):
+    """Extracts parameters from application/x-www-form-urlencoded POST, JSON body, or GET."""
+    if request.POST:
+        return request.POST
+    if request.body:
+        try:
+            data = json.loads(request.body.decode('utf-8'))
+            if isinstance(data, dict):
+                return data
+        except Exception:
+            pass
+    return request.GET
+
+
+def _verify_cent_md5(parts: list, received_sig: str, api_token: str) -> bool:
+    """Computes strtoupper(md5(part1:part2:...:api_token)) and compares in constant time."""
+    if not api_token or not received_sig:
+        return False
+    raw = ":".join([str(p) for p in parts] + [str(api_token)])
+    expected = hashlib.md5(raw.encode('utf-8')).hexdigest().upper()
+    return hmac.compare_digest(expected, str(received_sig).strip().upper())
+
+
+@csrf_exempt
+def cent_create_payment_view(request):
+    """
+    Creates a bill via Cent.app POST /api/v1/bill/create.
+    Supports web form POST and AJAX/Bot JSON requests.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Method not allowed'}, status=405)
+
+    user = None
+    if request.user.is_authenticated:
+        user = request.user
+    else:
+        try:
+            data = json.loads(request.body.decode('utf-8')) if request.body else {}
+            if data.get('telegram_id'):
+                user = CustomUser.objects.filter(telegram_id=str(data.get('telegram_id'))).first()
+            elif data.get('user_id'):
+                user = CustomUser.objects.filter(id=data.get('user_id')).first()
+        except Exception:
+            pass
+
+    if not user:
+        if request.headers.get('Accept') == 'application/json' or request.content_type == 'application/json':
+            return JsonResponse({'success': False, 'error': 'Пользователь не найден'}, status=404)
+        messages.error(request, "Для пополнения необходимо авторизоваться")
+        return redirect('login')
+
+    is_json = (
+        request.headers.get('Accept') == 'application/json' or
+        request.content_type == 'application/json' or
+        request.headers.get('X-Requested-With') == 'XMLHttpRequest' or
+        request.POST.get('format') == 'json'
+    )
+
+    package_id = None
+    days_req = None
+    amount_str = None
+    payment_method = ''
+
+    if request.content_type == 'application/json' and request.body:
+        try:
+            payload_data = json.loads(request.body.decode('utf-8'))
+            package_id = payload_data.get('package_id')
+            days_req = payload_data.get('days')
+            amount_str = payload_data.get('amount')
+            payment_method = payload_data.get('payment_method', '')
+        except Exception:
+            pass
+    else:
+        package_id = request.POST.get('package_id')
+        days_req = request.POST.get('days')
+        amount_str = request.POST.get('amount')
+        payment_method = request.POST.get('payment_method', '')
+
+    packages = SubscriptionPackage.get_active_packages()
+    pkg = None
+    if package_id:
+        pkg = packages.filter(id=package_id).first()
+    elif days_req:
+        pkg = packages.filter(days=days_req).first()
+
+    if pkg:
+        amount_rub = pkg.price_rub
+        days = pkg.days
+    elif amount_str:
+        try:
+            amount_rub = Decimal(str(amount_str))
+            if amount_rub < Decimal('10'):
+                amount_rub = Decimal('10.00')
+        except Exception:
+            amount_rub = Decimal('190.00')
+        daily_price = user.daily_deduction or Decimal('6.33')
+        days = max(1, int(amount_rub / daily_price))
+    else:
+        pkg = packages.filter(is_featured=True).first() or packages.first()
+        if pkg:
+            amount_rub = pkg.price_rub
+            days = pkg.days
+        else:
+            amount_rub = Decimal('190.00')
+            days = 30
+
+    shop_id = getattr(settings, 'CENT_SHOP_ID', '4ovyrrDme8')
+    api_token = getattr(settings, 'CENT_API_TOKEN', '')
+    api_url = getattr(settings, 'CENT_API_URL', 'https://cent.app/api/v1').rstrip('/')
+    site_url = getattr(settings, 'SITE_URL', 'https://vpn.live-dev.by').rstrip('/')
+
+    if not api_token:
+        msg = "Платёжный шлюз Cent.app проходит модерацию. Для пополнения напишите @livedev_by."
+        if is_json:
+            return JsonResponse({'success': False, 'error': msg}, status=503)
+        messages.info(request, msg)
+        return redirect('tariffs')
+
+    order_id = f"LD-CENT-{uuid.uuid4().hex[:10].upper()}"
+    form_data = {
+        'amount': f"{amount_rub:.2f}",
+        'shop_id': shop_id,
+        'order_id': order_id,
+        'description': f"VPN live-dev: Подписка {days} дн. ({user.username})"[:255],
+        'type': 'normal',
+        'locale': 'ru',
+        'currency_in': 'RUB',
+        'account_currency': 'RUB',
+        'custom': str(user.id),
+        'name': f"Подписка VPN live-dev ({days} дн.)",
+        'ttl': '1800',
+        'return_url': f"{site_url}/dashboard/",
+        'success_url': f"{site_url}/billing/cent/success/",
+        'fail_url': f"{site_url}/billing/cent/fail/",
+    }
+    if payment_method in ('SBP', 'BANK_CARD'):
+        form_data['payment_method'] = payment_method
+    if user.email:
+        form_data['payer_data[email]'] = user.email
+
+    try:
+        with httpx.Client(timeout=12.0, trust_env=False) as client:
+            resp = client.post(
+                f"{api_url}/bill/create",
+                data=form_data,
+                headers={'Authorization': f"Bearer {api_token}", 'Accept': 'application/json'}
+            )
+            res_json = resp.json() if resp.content else {}
+            is_ok = str(res_json.get('success', '')).lower() == 'true' or res_json.get('success') is True
+            if resp.status_code in (200, 201) and is_ok and res_json.get('link_page_url'):
+                order = CentOrder.objects.create(
+                    order_id=order_id,
+                    bill_id=res_json.get('bill_id', ''),
+                    user=user,
+                    amount_rub=amount_rub,
+                    days=days,
+                    payment_method=payment_method or 'ALL',
+                    status=CentOrder.Status.PENDING,
+                    link_page_url=res_json.get('link_page_url', ''),
+                    link_url=res_json.get('link_url', ''),
+                )
+                if is_json:
+                    return JsonResponse({
+                        'success': True,
+                        'order_id': order.order_id,
+                        'bill_id': order.bill_id,
+                        'amount_rub': f"{order.amount_rub:.2f}",
+                        'days': order.days,
+                        'checkout_url': order.link_page_url,
+                        'link_url': order.link_url,
+                    })
+                return redirect(order.link_page_url)
+            else:
+                logger.error("Cent.app bill/create error %s: %s", resp.status_code, resp.text)
+                err_msg = "Ошибка создания счёта в платёжной системе. Попробуйте позже."
+    except Exception as e:
+        logger.exception("Cent.app bill/create exception: %s", e)
+        err_msg = "Не удалось соединиться с платёжным шлюзом."
+
+    if is_json:
+        return JsonResponse({'success': False, 'error': err_msg}, status=502)
+    messages.error(request, err_msg)
+    return redirect('tariffs')
+
+
+@csrf_exempt
 def cent_success_view(request):
-    """Success URL redirect target after payment on Cent.app."""
+    """
+    Success URL redirect target (Cent.app sends POST with InvId, OutSum, CurrencyIn, custom).
+    Checks bill status via GET /api/v1/bill/status if webhook hasn't arrived yet.
+    """
+    params = _extract_cent_params(request)
+    inv_id = params.get('InvId') or params.get('order_id')
+
+    if inv_id:
+        order = CentOrder.objects.filter(order_id=inv_id).first()
+        if order and order.status == CentOrder.Status.PENDING and order.bill_id:
+            api_token = getattr(settings, 'CENT_API_TOKEN', '')
+            api_url = getattr(settings, 'CENT_API_URL', 'https://cent.app/api/v1').rstrip('/')
+            if api_token:
+                try:
+                    with httpx.Client(timeout=5.0, trust_env=False) as client:
+                        resp = client.get(
+                            f"{api_url}/bill/status",
+                            params={'id': order.bill_id},
+                            headers={'Authorization': f"Bearer {api_token}", 'Accept': 'application/json'}
+                        )
+                        if resp.status_code == 200:
+                            status_val = str(resp.json().get('status', '')).upper()
+                            if status_val in ('SUCCESS', 'OVERPAID'):
+                                order.complete_payment()
+                except Exception as e:
+                    logger.warning("Cent.app bill/status check failed on success redirect: %s", e)
+
     if request.user.is_authenticated:
-        messages.success(request, "🎉 Оплата прошла успешно! Средства будут зачислены на баланс в течение нескольких секунд.")
+        messages.success(request, "🎉 Оплата прошла успешно! Подписка и баланс активированы.")
         return redirect('dashboard')
-    return redirect('login')
+    return redirect('/dashboard/?payment=success')
 
 
+@csrf_exempt
 def cent_fail_view(request):
-    """Fail URL redirect target if payment on Cent.app was cancelled or declined."""
+    """Fail URL redirect target (Cent.app sends POST or GET)."""
+    params = _extract_cent_params(request)
+    inv_id = params.get('InvId') or params.get('order_id')
+    if inv_id:
+        CentOrder.objects.filter(order_id=inv_id, status=CentOrder.Status.PENDING).update(status=CentOrder.Status.CANCELED)
+
     if request.user.is_authenticated:
-        messages.warning(request, "Оплата была отменена или не завершена. Средства не списаны.")
+        messages.warning(request, "Платёж был отменён или не завершён. Средства не списаны.")
         return redirect('dashboard')
-    return redirect('login')
+    return redirect('/dashboard/?payment=fail')
 
 
 @csrf_exempt
 def cent_webhook_view(request):
     """
-    Result URL (Webhook) for Cent.app payment notifications.
-    Logs incoming payload; full signature verification & balance crediting
-    will be wired after Cent.app project approval and API key configuration.
+    Result URL (Payment postback) for Cent.app.
+    Signature: strtoupper(md5($OutSum . ":" . $InvId . ":" . $apiToken))
     """
-    logger.info("Cent.app Result webhook received (%s): %s", request.method, request.body.decode('utf-8', errors='ignore')[:1000])
+    if request.method != 'POST':
+        return HttpResponse('Method not allowed', status=405)
+
+    params = _extract_cent_params(request)
+    inv_id = params.get('InvId', '')
+    out_sum = params.get('OutSum', '')
+    status_val = str(params.get('Status', '')).upper()
+    trs_id = params.get('TrsId', '')
+    sig = params.get('SignatureValue', '')
+
+    api_token = getattr(settings, 'CENT_API_TOKEN', '')
+    if api_token and inv_id:
+        if not _verify_cent_md5([out_sum, inv_id], sig, api_token):
+            logger.warning("Cent.app Payment postback invalid signature for InvId=%s", inv_id)
+            return HttpResponse('Invalid signature', status=403)
+
+    if not inv_id:
+        logger.info("Cent.app Result webhook ping received (no InvId)")
+        return HttpResponse('OK', status=200)
+
+    order = CentOrder.objects.filter(order_id=inv_id).first()
+    if not order:
+        logger.warning("Cent.app Payment postback order not found: InvId=%s", inv_id)
+        return HttpResponse('Order not found', status=404)
+
+    if status_val in ('SUCCESS', 'OVERPAID'):
+        order.complete_payment(trs_id=trs_id)
+        logger.info("Cent.app order %s (%s ₽) marked PAID (TrsId=%s)", order.order_id, order.amount_rub, trs_id)
+    elif status_val == 'FAIL':
+        if order.status == CentOrder.Status.PENDING:
+            order.status = CentOrder.Status.CANCELED
+            order.save(update_fields=['status'])
+            logger.info("Cent.app order %s marked CANCELED", order.order_id)
+
     return HttpResponse('OK', status=200)
 
 
 @csrf_exempt
 def cent_refund_view(request):
-    """Refund URL webhook for Cent.app."""
-    logger.info("Cent.app Refund webhook received (%s): %s", request.method, request.body.decode('utf-8', errors='ignore')[:1000])
+    """
+    Refund postback handler for Cent.app.
+    Signature: strtoupper(md5($Amount . ":" . $Currency . ":" . $BillId . ":" . $PaymentId . ":" . $Id . ":" . $apiToken))
+    """
+    if request.method != 'POST':
+        return HttpResponse('Method not allowed', status=405)
+
+    params = _extract_cent_params(request)
+    refund_id = params.get('Id', '')
+    amount_str = params.get('Amount', '')
+    currency = params.get('Currency', '')
+    status_val = str(params.get('Status', '')).upper()
+    inv_id = params.get('InvId', '')
+    bill_id = params.get('BillId', '')
+    payment_id = params.get('PaymentId', '')
+    sig = params.get('SignatureValue', '')
+
+    api_token = getattr(settings, 'CENT_API_TOKEN', '')
+    if api_token and refund_id:
+        if not _verify_cent_md5([amount_str, currency, bill_id, payment_id, refund_id], sig, api_token):
+            logger.warning("Cent.app Refund postback invalid signature for Id=%s, InvId=%s", refund_id, inv_id)
+            return HttpResponse('Invalid signature', status=403)
+
+    if status_val == 'SUCCESS':
+        order = CentOrder.objects.filter(order_id=inv_id).first() if inv_id else None
+        if not order and bill_id:
+            order = CentOrder.objects.filter(bill_id=bill_id).first()
+        if order:
+            try:
+                refund_amt = Decimal(str(amount_str)) if amount_str else None
+            except Exception:
+                refund_amt = None
+            order.revert_payment(reason='refund', amount=refund_amt)
+            logger.info("Cent.app Refund processed for order %s (amount=%s)", order.order_id, amount_str)
+
     return HttpResponse('OK', status=200)
 
 
 @csrf_exempt
 def cent_chargeback_view(request):
-    """Chargeback URL webhook for Cent.app."""
-    logger.info("Cent.app Chargeback webhook received (%s): %s", request.method, request.body.decode('utf-8', errors='ignore')[:1000])
+    """
+    Chargeback postback handler for Cent.app.
+    Signature: strtoupper(md5($BillId . ":" . $PaymentId . ":" . $Id . ":" . $apiToken))
+    """
+    if request.method != 'POST':
+        return HttpResponse('Method not allowed', status=405)
+
+    params = _extract_cent_params(request)
+    cb_id = params.get('Id', '')
+    status_val = str(params.get('Status', '')).upper()
+    inv_id = params.get('InvId', '')
+    bill_id = params.get('BillId', '')
+    payment_id = params.get('PaymentId', '')
+    sig = params.get('SignatureValue', '')
+
+    api_token = getattr(settings, 'CENT_API_TOKEN', '')
+    if api_token and cb_id:
+        if not _verify_cent_md5([bill_id, payment_id, cb_id], sig, api_token):
+            logger.warning("Cent.app Chargeback postback invalid signature for Id=%s, InvId=%s", cb_id, inv_id)
+            return HttpResponse('Invalid signature', status=403)
+
+    if status_val == 'SUCCESS':
+        order = CentOrder.objects.filter(order_id=inv_id).first() if inv_id else None
+        if not order and bill_id:
+            order = CentOrder.objects.filter(bill_id=bill_id).first()
+        if order:
+            order.revert_payment(reason='chargeback')
+            logger.info("Cent.app Chargeback processed for order %s", order.order_id)
+
     return HttpResponse('OK', status=200)
+
 
 
 

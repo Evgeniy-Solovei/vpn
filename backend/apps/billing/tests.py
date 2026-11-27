@@ -176,6 +176,89 @@ class BillingTestCase(TestCase):
         resp_cb = self.client.post(reverse('cent_chargeback'), data={'Status': 'CHARGEBACK'}, content_type='application/json')
         self.assertEqual(resp_cb.status_code, 200)
 
+    def test_cent_app_full_payment_and_refund_flow(self):
+        """Cent.app bill creation, Payment postback signature validation, Refund, and Chargeback."""
+        import hashlib
+        from unittest.mock import patch, MagicMock
+        from django.test import override_settings
+        from apps.billing.models import CentOrder, Transaction
+
+        api_token = '72|test_cent_token_secret'
+
+        with override_settings(CENT_API_TOKEN=api_token, CENT_SHOP_ID='4ovyrrDme8'):
+            # 1. Mock POST /api/v1/bill/create
+            mock_resp = MagicMock()
+            mock_resp.status_code = 200
+            mock_resp.content = b'{"success": "true"}'
+            mock_resp.json.return_value = {
+                'success': 'true',
+                'link_url': 'https://cent.app/link/GkLWvKx3',
+                'link_page_url': 'https://cent.app/transfer/GkLWvKx3',
+                'bill_id': 'GkLWvKx3',
+            }
+            mock_client = MagicMock()
+            mock_client.__enter__.return_value.post.return_value = mock_resp
+
+            with patch('apps.billing.views.httpx.Client', return_value=mock_client):
+                resp_create = self.client.post(
+                    reverse('cent_create'),
+                    data={'amount': '190.00'},
+                    HTTP_ACCEPT='application/json'
+                )
+            self.assertEqual(resp_create.status_code, 200)
+            cdata = resp_create.json()
+            self.assertTrue(cdata['success'])
+            self.assertEqual(cdata['bill_id'], 'GkLWvKx3')
+            self.assertEqual(cdata['checkout_url'], 'https://cent.app/transfer/GkLWvKx3')
+
+            order = CentOrder.objects.get(order_id=cdata['order_id'])
+            self.assertEqual(order.status, CentOrder.Status.PENDING)
+            initial_balance = self.user.balance
+
+            # 2. Invalid signature on Payment postback -> 403
+            resp_bad_sig = self.client.post(reverse('cent_webhook'), {
+                'InvId': order.order_id,
+                'OutSum': '190.00',
+                'Status': 'SUCCESS',
+                'TrsId': 'Trs123',
+                'SignatureValue': 'BADSIGNATURE'
+            })
+            self.assertEqual(resp_bad_sig.status_code, 403)
+
+            # 3. Valid Payment postback -> 200 & credits balance
+            sig_pay = hashlib.md5(f"190.00:{order.order_id}:{api_token}".encode('utf-8')).hexdigest().upper()
+            resp_pay = self.client.post(reverse('cent_webhook'), {
+                'InvId': order.order_id,
+                'OutSum': '190.00',
+                'Status': 'SUCCESS',
+                'TrsId': 'Trs123',
+                'SignatureValue': sig_pay
+            })
+            self.assertEqual(resp_pay.status_code, 200)
+            order.refresh_from_db()
+            self.user.refresh_from_db()
+            self.assertEqual(order.status, CentOrder.Status.PAID)
+            self.assertEqual(order.trs_id, 'Trs123')
+            self.assertEqual(self.user.balance, initial_balance + Decimal('190.00'))
+
+            # 4. Refund postback -> deducts balance
+            sig_ref = hashlib.md5(f"190.00:RUB:GkLWvKx3:Trs123:Ref1:{api_token}".encode('utf-8')).hexdigest().upper()
+            resp_ref = self.client.post(reverse('cent_refund'), {
+                'Id': 'Ref1',
+                'Amount': '190.00',
+                'Currency': 'RUB',
+                'Status': 'SUCCESS',
+                'InvId': order.order_id,
+                'BillId': 'GkLWvKx3',
+                'PaymentId': 'Trs123',
+                'SignatureValue': sig_ref
+            })
+            self.assertEqual(resp_ref.status_code, 200)
+            order.refresh_from_db()
+            self.user.refresh_from_db()
+            self.assertEqual(order.status, CentOrder.Status.REFUNDED)
+            self.assertEqual(self.user.balance, initial_balance)
+
     def test_legal_page_renders_requisites(self):
         """Legal and requisites page renders 54-FZ requisites, UNP, and INN."""
         resp = self.client.get(reverse('legal'))

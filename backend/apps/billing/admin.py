@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import TariffPlan, SubscriptionPackage, Transaction, PromoCode, PaymentOrder, YooKassaOrder
+from .models import TariffPlan, SubscriptionPackage, Transaction, PromoCode, PaymentOrder, CentOrder
 
 @admin.register(SubscriptionPackage)
 class SubscriptionPackageAdmin(admin.ModelAdmin):
@@ -44,14 +44,14 @@ class PaymentOrderAdmin(admin.ModelAdmin):
             order.complete_payment()
 
 
-@admin.register(YooKassaOrder)
-class YooKassaOrderAdmin(admin.ModelAdmin):
-    list_display = ('order_id', 'payment_id', 'user', 'amount_rub', 'days', 'payment_method_type', 'status', 'created_at', 'paid_at')
-    list_filter = ('status', 'payment_method_type', 'created_at')
-    search_fields = ('order_id', 'payment_id', 'user__username', 'user__email')
+@admin.register(CentOrder)
+class CentOrderAdmin(admin.ModelAdmin):
+    list_display = ('order_id', 'bill_id', 'user', 'amount_rub', 'days', 'payment_method', 'status', 'created_at', 'paid_at')
+    list_filter = ('status', 'payment_method', 'created_at')
+    search_fields = ('order_id', 'bill_id', 'trs_id', 'user__username', 'user__email')
     actions = ['mark_order_paid']
 
-    @admin.action(description="Активировать заказ ЮKassa вручную (Оплачен)")
+    @admin.action(description="Активировать заказ Cent.app вручную (Оплачен)")
     def mark_order_paid(self, request, queryset):
         for order in queryset:
             order.complete_payment()

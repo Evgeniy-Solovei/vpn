@@ -179,7 +179,7 @@ GOOGLE_CLIENT_SECRET = os.getenv('GOOGLE_CLIENT_SECRET', '')
 # BEPAID_CHECKOUT_URL = os.getenv('BEPAID_CHECKOUT_URL', 'https://checkout.bepaid.by/ctp/api/checkouts')
 
 # Cent.app Payment Settings
-CENT_SHOP_ID = os.getenv('CENT_SHOP_ID', '')
+CENT_SHOP_ID = os.getenv('CENT_SHOP_ID', '4ovyrrDme8')
 CENT_API_TOKEN = os.getenv('CENT_API_TOKEN', '')
 CENT_API_URL = os.getenv('CENT_API_URL', 'https://cent.app/api/v1')
 

@@ -11,6 +11,7 @@ urlpatterns = [
     # path('bepaid/webhook/', views.bepaid_webhook_view, name='bepaid_webhook'),
     # path('bepaid/mock-pay/<str:order_id>/', views.bepaid_mock_pay_view, name='bepaid_mock_pay'),
     # Cent.app (Основная платежная система)
+    path('cent/create/', views.cent_create_payment_view, name='cent_create'),
     path('cent/success/', views.cent_success_view, name='cent_success'),
     path('cent/fail/', views.cent_fail_view, name='cent_fail'),
     path('cent/webhook/', views.cent_webhook_view, name='cent_webhook'),
