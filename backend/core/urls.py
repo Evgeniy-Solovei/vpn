@@ -5,7 +5,7 @@ from django.conf.urls.static import static
 from django.views.generic import RedirectView
 from django.views.static import serve as static_serve
 from django.contrib.staticfiles.views import serve as staticfiles_serve
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseRedirect, HttpResponse
 from urllib.parse import quote
 from apps.billing import views as billing_views
 from apps.accounts import views as accounts_views
@@ -69,6 +69,7 @@ urlpatterns = [
     path('dashboard/', include('apps.accounts.dashboard_urls')),
     path('billing/', include('apps.billing.urls')),
     path('tariffs/', billing_views.tariffs_view, name='root_tariffs'),
+    path('shop-verification-DR2PO9G6mw.txt', lambda request: HttpResponse('shop-verification-DR2PO9G6mw', content_type='text/plain; charset=utf-8')),
     path('legal/', billing_views.legal_view, name='root_legal'),
     path('requisites/', billing_views.legal_view, name='root_requisites'),
     path('terms/', billing_views.legal_view, name='root_terms'),
