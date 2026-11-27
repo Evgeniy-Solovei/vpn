@@ -3,7 +3,7 @@ import logging
 import httpx
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart, CommandObject, Command
-from aiogram.types import Message, CallbackQuery
+from aiogram.types import Message, CallbackQuery, LabeledPrice, PreCheckoutQuery
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 
@@ -13,6 +13,7 @@ from bot.keyboards.inline import (
     get_back_menu,
     get_download_menu,
     get_balance_menu,
+    get_stars_tariffs_menu,
     get_devices_menu,
     get_referrals_menu,
     get_servers_menu,
@@ -313,6 +314,123 @@ async def cb_view_balance(call: CallbackQuery):
     )
     await call.message.edit_text(text, parse_mode="HTML", reply_markup=get_balance_menu(), disable_web_page_preview=True)
     await call.answer()
+
+
+@dp.callback_query(F.data == "pay_stars")
+async def cb_pay_stars(call: CallbackQuery):
+    is_admin = (call.from_user.id == 777842796)
+    text = (
+        "⭐ <b>Оплата через Telegram Stars</b>\n\n"
+        "Мгновенное пополнение прямо внутри Telegram без банковских отказов и комиссий за перевод.\n"
+        "Звёзды можно купить прямо в Telegram любой картой РФ, РБ или мира.\n\n"
+        "Выберите нужный тариф:"
+    )
+    await call.message.edit_text(
+        text,
+        parse_mode="HTML",
+        reply_markup=get_stars_tariffs_menu(is_admin=is_admin)
+    )
+    await call.answer()
+
+
+@dp.callback_query(F.data.startswith("stars_buy_"))
+async def cb_stars_buy(call: CallbackQuery):
+    try:
+        parts = call.data.split("_")
+        days = int(parts[2])
+        stars = int(parts[3])
+        rub = int(parts[4])
+    except Exception:
+        await call.answer("Ошибка тарифа", show_alert=True)
+        return
+
+    payload = f"stars:{call.from_user.id}:{days}:{stars}:{rub}"
+    await call.message.answer_invoice(
+        title=f"VPN live-dev — {days} дн.",
+        description=f"Продление подписки VPN live-dev на {days} дн. (зачисление {rub} ₽ на баланс).",
+        payload=payload,
+        provider_token="",
+        currency="XTR",
+        prices=[LabeledPrice(label=f"Подписка на {days} дн.", amount=stars)],
+    )
+    await call.answer()
+
+
+@dp.pre_checkout_query()
+async def process_pre_checkout_query(pre_checkout_query: PreCheckoutQuery):
+    await pre_checkout_query.answer(ok=True)
+
+
+@dp.message(F.successful_payment)
+async def process_successful_payment(message: Message):
+    sp = message.successful_payment
+    payload = sp.invoice_payload or ""
+    charge_id = sp.telegram_payment_charge_id
+    stars_paid = sp.total_amount
+
+    days = 30
+    rub = 190
+    if payload.startswith("stars:"):
+        try:
+            _, _, d_str, s_str, r_str = payload.split(":")
+            days = int(d_str)
+            rub = int(r_str)
+        except Exception:
+            pass
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(
+                f"{WEB_API_URL}/api/billing/stars/confirm/",
+                json={
+                    "telegram_id": str(message.from_user.id),
+                    "telegram_payment_charge_id": charge_id,
+                    "stars_amount": stars_paid,
+                    "rub_amount": rub,
+                    "days": days,
+                }
+            )
+            data = resp.json() if resp.status_code == 200 else {}
+    except Exception as e:
+        logger.error("Failed to confirm stars payment on backend: %s", e)
+        data = {}
+
+    if data.get("success"):
+        text = (
+            f"🎉 <b>Оплата {stars_paid} ⭐ прошла успешно!</b>\n\n"
+            f"• Зачислено: <b>{rub} ₽ (+{days} дн.)</b>\n"
+            f"• Текущий баланс: <b>{data.get('balance')} ₽</b> ({data.get('days_left')} дн.)\n"
+            f"• Доступ к VPN активен!"
+        )
+        # Offer instant self-refund button for admin 1-star test
+        if message.from_user.id == 777842796 and stars_paid == 1:
+            from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+            kb = InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="💸 Вернуть тестовую 1 ⭐", callback_data=f"refund_star_{charge_id}")],
+                [InlineKeyboardButton(text="🏠 Главное меню", callback_data="main_menu")],
+            ])
+            await message.answer(text, parse_mode="HTML", reply_markup=kb)
+            return
+        await message.answer(text, parse_mode="HTML", reply_markup=get_back_menu())
+    else:
+        await message.answer(
+            f"✅ Платёж {stars_paid} ⭐ получен (ID: <code>{charge_id}</code>). Если баланс не обновился за минуту — напишите @livedev_by.",
+            parse_mode="HTML",
+            reply_markup=get_back_menu()
+        )
+
+
+@dp.callback_query(F.data.startswith("refund_star_"))
+async def cb_refund_star(call: CallbackQuery):
+    if call.from_user.id != 777842796:
+        await call.answer("Только для администратора", show_alert=True)
+        return
+    charge_id = call.data.replace("refund_star_", "", 1)
+    try:
+        await bot.refund_star_payment(user_id=call.from_user.id, telegram_payment_charge_id=charge_id)
+        await call.message.edit_text("💸 Тестовая 1 ⭐ возвращена на твой Telegram-аккаунт!", reply_markup=get_back_menu())
+    except Exception as e:
+        await call.answer(f"Ошибка возврата: {e}", show_alert=True)
 
 
 @dp.callback_query(F.data.in_(["pay_cent", "pay_yookassa", "pay_bepaid"]))

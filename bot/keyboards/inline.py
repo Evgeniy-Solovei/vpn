@@ -210,17 +210,16 @@ def get_balance_menu() -> InlineKeyboardMarkup:
     buttons = [
         [
             InlineKeyboardButton(
-                text="💳 Пополнить баланс",
+                text="⭐ Оплатить Telegram Stars",
+                callback_data="pay_stars"
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                text="💬 Пополнить через поддержку",
                 callback_data="pay_cent"
             )
         ],
-        # bePaid (РБ) временно закомментировано
-        # [
-        #     InlineKeyboardButton(
-        #         text="🇧🇾 Пополнить через bePaid (РБ / ЕРИП)",
-        #         callback_data="pay_bepaid"
-        #     )
-        # ],
         [
             InlineKeyboardButton(
                 text="🚀 Открыть Личный кабинет",
@@ -231,6 +230,18 @@ def get_balance_menu() -> InlineKeyboardMarkup:
             InlineKeyboardButton(text="◀️ В главное меню", callback_data="main_menu")
         ]
     ]
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+
+def get_stars_tariffs_menu(is_admin: bool = False) -> InlineKeyboardMarkup:
+    buttons = [
+        [InlineKeyboardButton(text="⚡ 30 дней — 100 ⭐", callback_data="stars_buy_30_100_190")],
+        [InlineKeyboardButton(text="🔥 60 дней — 185 ⭐", callback_data="stars_buy_60_185_350")],
+        [InlineKeyboardButton(text="👑 90 дней — 260 ⭐", callback_data="stars_buy_90_260_490")],
+    ]
+    if is_admin:
+        buttons.append([InlineKeyboardButton(text="🧪 Тест (только админ): 1 ⭐ (+1 день)", callback_data="stars_buy_1_1_7")])
+    buttons.append([InlineKeyboardButton(text="◀️ Назад к балансу", callback_data="view_balance")])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 

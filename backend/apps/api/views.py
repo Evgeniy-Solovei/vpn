@@ -772,6 +772,60 @@ def api_deposit_view(request):
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
 
 
+@csrf_exempt
+def stars_confirm_api(request):
+    """
+    Confirms a Telegram Stars (XTR) payment from the bot and credits user balance.
+    Idempotent by telegram_payment_charge_id.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Method not allowed'}, status=405)
+    try:
+        data = json.loads(request.body.decode('utf-8')) if request.body else {}
+        telegram_id = str(data.get('telegram_id', '')).strip()
+        charge_id = str(data.get('telegram_payment_charge_id', '')).strip()
+        stars_amount = int(data.get('stars_amount', 0))
+        rub_amount = Decimal(str(data.get('rub_amount', '0')))
+        days = int(data.get('days', 0))
+
+        if not telegram_id or not charge_id or rub_amount <= 0:
+            return JsonResponse({'success': False, 'error': 'Invalid parameters'}, status=400)
+
+        user = CustomUser.objects.filter(telegram_id=telegram_id).first()
+        if not user:
+            return JsonResponse({'success': False, 'error': 'Пользователь не найден'}, status=404)
+
+        from apps.billing.models import Transaction
+        existing = Transaction.objects.filter(external_id=charge_id, status='completed').first()
+        if existing:
+            return JsonResponse({
+                'success': True,
+                'already_processed': True,
+                'balance': str(user.balance),
+                'days_left': user.days_left,
+            })
+
+        tx = Transaction.objects.create(
+            user=user,
+            amount=rub_amount,
+            payment_method='sbp',
+            status='pending',
+            external_id=charge_id,
+            description=f"Оплата Telegram Stars ({stars_amount} ⭐ / {days} дн.)"
+        )
+        tx.complete()
+        user.refresh_from_db()
+
+        return JsonResponse({
+            'success': True,
+            'balance': str(user.balance),
+            'days_left': user.days_left,
+            'transaction_id': tx.id,
+        })
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
 from apps.billing.views import activate_promo_view as activate_promo_api
 # from apps.billing.views import cent_create_payment_view as cent_create_api
 # from apps.billing.views import bepaid_checkout_view as bepaid_checkout_api
