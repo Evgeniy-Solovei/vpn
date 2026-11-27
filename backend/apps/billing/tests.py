@@ -157,12 +157,11 @@ class BillingTestCase(TestCase):
         self.user.refresh_from_db()
         self.assertEqual(self.user.balance, Decimal('20.00')) # 50 - 30
 
-    # Cent.app (временно закомментировано)
-    # def test_cent_app_urls_respond_properly(self):
-    #     ...
-
-    # def test_cent_app_full_payment_and_refund_flow(self):
-    #     ...
+    def test_trybit_verification_file(self):
+        """TryBit domain verification txt file returns exact token."""
+        resp = self.client.get('/trybit-ei50xjpby9cis0tn0n1glkoj4pr68vi6.txt')
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.content.decode('utf-8'), 'ei50xjpby9cis0tn0n1glkoj4pr68vi6')
 
     def test_legal_page_renders_requisites(self):
         """Legal and requisites page renders 54-FZ requisites, UNP, and INN."""

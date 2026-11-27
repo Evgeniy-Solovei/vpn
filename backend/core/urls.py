@@ -69,7 +69,7 @@ urlpatterns = [
     path('dashboard/', include('apps.accounts.dashboard_urls')),
     path('billing/', include('apps.billing.urls')),
     path('tariffs/', billing_views.tariffs_view, name='root_tariffs'),
-    path('shop-verification-DR2PO9G6mw.txt', lambda request: HttpResponse('shop-verification-DR2PO9G6mw', content_type='text/plain; charset=utf-8')),
+    path('trybit-ei50xjpby9cis0tn0n1glkoj4pr68vi6.txt', lambda request: HttpResponse('ei50xjpby9cis0tn0n1glkoj4pr68vi6', content_type='text/plain; charset=utf-8')),
     path('legal/', billing_views.legal_view, name='root_legal'),
     path('requisites/', billing_views.legal_view, name='root_requisites'),
     path('terms/', billing_views.legal_view, name='root_terms'),
