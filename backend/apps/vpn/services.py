@@ -1178,15 +1178,13 @@ def detect_device_platform_and_name(ua: str) -> tuple[Optional[str], Optional[st
         return None, None
 
     # Check Mac FIRST (macOS also uses CFNetwork and Darwin!)
-    if "macintosh" in ua_str or "mac os x" in ua_str or "macos" in ua_str:
+    if "macintosh" in ua_str or "mac os x" in ua_str or "macos" in ua_str or "/mac" in ua_str:
         return "macos", "Apple Mac"
 
-    # iOS (iPhone / iPad)
-    if "iphone" in ua_str:
-        return "ios", "Apple iPhone"
+    # iOS (iPhone / iPad) - INCY sends 'INCY/2.6.5/ios' with or without CFNetwork/Darwin
     if "ipad" in ua_str:
         return "ios", "Apple iPad"
-    if "cfnetwork" in ua_str or "darwin" in ua_str:
+    if "iphone" in ua_str or "/ios" in ua_str or " ios" in ua_str or ua_str == "ios" or "cfnetwork" in ua_str or "darwin" in ua_str:
         return "ios", "Apple iPhone"
 
     # Android
@@ -1194,7 +1192,7 @@ def detect_device_platform_and_name(ua: str) -> tuple[Optional[str], Optional[st
         return "android", "Android Смартфон"
 
     # Windows
-    if "windows" in ua_str:
+    if "windows" in ua_str or "/win" in ua_str:
         return "windows", "Windows Компьютер"
 
     # Smart TV
@@ -1276,12 +1274,21 @@ def get_user_devices_info(user, key=None) -> dict:
 
     existing_devices = list(VPNDevice.objects.filter(user=user, is_active=True).order_by('-last_active_at'))
 
-    # Strictly deduplicate devices by platform: 1 Mac, 1 iPhone, etc.
+    # Strictly deduplicate devices by platform (and re-classify legacy 'other' records)
     seen_platforms = set()
     unique_devices = []
     for d in existing_devices:
-        if d.platform not in seen_platforms:
-            seen_platforms.add(d.platform)
+        resolved_platform = d.platform
+        if d.platform == 'other' and d.user_agent:
+            p_new, _ = detect_device_platform_and_name(d.user_agent)
+            if p_new and p_new != 'other':
+                resolved_platform = p_new
+
+        if resolved_platform not in seen_platforms:
+            seen_platforms.add(resolved_platform)
+            if resolved_platform != d.platform:
+                d.platform = resolved_platform
+                d.save(update_fields=['platform'])
             unique_devices.append(d)
         else:
             # Delete stale duplicate record from DB

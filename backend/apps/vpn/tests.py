@@ -289,4 +289,29 @@ class VPNTestCase(TestCase):
         self.assertIn('diagnosis', data)
         self.assertIn('status', data['diagnosis'])
 
+    def test_incy_ios_device_deduplication_and_masked_ip(self):
+        """INCY iOS User-Agent variants both map to 'ios' and legacy 'other' duplicates are cleaned up."""
+        from apps.vpn.services import detect_device_platform_and_name, get_user_devices_info
+        from apps.vpn.models import VPNDevice
+
+        self.assertEqual(detect_device_platform_and_name('INCY/2.6.5/ios'), ('ios', 'Apple iPhone'))
+        self.assertEqual(detect_device_platform_and_name('INCY/2.6.5/ios CFNetwork/3860.200.71 Darwin/25.1.0'), ('ios', 'Apple iPhone'))
+        self.assertEqual(detect_device_platform_and_name('INCY/3.9.0/mac os x Dalvik/21.0.11+10-LTS'), ('macos', 'Apple Mac'))
+
+        # Simulate legacy duplicate in DB
+        VPNDevice.objects.create(
+            user=self.user, key=self.key, device_id=f"{self.user.id}_ios",
+            device_name="Apple iPhone (INCY)", platform="ios", ip_address="127.0.0.1",
+            user_agent="INCY/2.6.5/ios CFNetwork/3860.200.71 Darwin/25.1.0"
+        )
+        VPNDevice.objects.create(
+            user=self.user, key=self.key, device_id=f"{self.user.id}_other",
+            device_name="Мобильное устройство (INCY)", platform="other", ip_address="127.0.0.1",
+            user_agent="INCY/2.6.5/ios"
+        )
+        info = get_user_devices_info(self.user, self.key)
+        self.assertEqual(info['connected_count'], 1)
+        self.assertEqual(info['devices'][0]['masked_ip'], 'Защищённый канал')
+
+
 

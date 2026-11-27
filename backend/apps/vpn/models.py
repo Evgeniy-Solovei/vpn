@@ -502,8 +502,8 @@ class VPNDevice(models.Model):
 
     @property
     def masked_ip(self) -> str:
-        if not self.ip_address:
-            return "—"
+        if not self.ip_address or self.ip_address in ('127.0.0.1', '::1'):
+            return "Защищённый канал"
         parts = self.ip_address.split('.')
         if len(parts) == 4:
             return f"{parts[0]}.{parts[1]}.*.*"
