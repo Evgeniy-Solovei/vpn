@@ -402,8 +402,33 @@ def bepaid_mock_pay_view(request, order_id):
 
 
 # ==========================================
-# CENT.APP PAYMENT GATEWAY (API v1)
+# TRYBIT PAYMENT GATEWAY (app.trybit.com)
 # ==========================================
+
+@csrf_exempt
+def trybit_success_view(request):
+    """URL успешной оплаты для TryBit."""
+    if request.user.is_authenticated:
+        messages.success(request, "🎉 Оплата прошла успешно! Подписка и баланс скоро активируются.")
+        return redirect('dashboard')
+    return redirect('/dashboard/?payment=success')
+
+
+@csrf_exempt
+def trybit_fail_view(request):
+    """URL неудачной оплаты для TryBit."""
+    if request.user.is_authenticated:
+        messages.warning(request, "Платёж был отменён или не завершён. Средства не списаны.")
+        return redirect('dashboard')
+    return redirect('/dashboard/?payment=fail')
+
+
+@csrf_exempt
+def trybit_webhook_view(request):
+    """URL для уведомлений (Callback) от TryBit."""
+    logger.info("TryBit callback received (%s): %s", request.method, request.body.decode('utf-8', errors='ignore')[:1000])
+    return HttpResponse('OK', status=200)
+
 
 def _extract_cent_params(request):
     """Extracts parameters from application/x-www-form-urlencoded POST, JSON body, or GET."""
