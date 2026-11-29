@@ -17,5 +17,7 @@ urlpatterns = [
     path('trybit/webhook/', views.trybit_webhook_view, name='trybit_webhook'),
     path('legal/', views.legal_view, name='legal'),
     path('requisites/', views.legal_view, name='requisites'),
-    path('terms/', views.legal_view, name='terms'),
+    path('terms/', views.terms_view, name='terms'),
+    path('privacy/', views.privacy_view, name='privacy'),
+    path('contacts/', views.contacts_view, name='contacts'),
 ]

@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Политика конфиденциальности — VPN live-dev{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 860px; padding-top: 2rem; padding-bottom: 4rem;">
+  <div style="text-align: center; margin-bottom: 2rem;">
+    <h1 style="font-size: 2rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem;">Политика конфиденциальности</h1>
+    <p style="color: var(--text-muted); font-size: 0.95rem;">
+      Порядок обработки и защиты персональных данных пользователей сервиса VPN live-dev (vpn.live-dev.by)
+    </p>
+  </div>
+
+  <div class="glass-card" style="padding: 2rem; line-height: 1.7; color: var(--text-muted); font-size: 0.92rem;">
+    <h2 style="color: #fff; font-size: 1.15rem; margin-bottom: 0.6rem;">1. Общие положения</h2>
+    <p style="margin-bottom: 1.25rem;">
+      Настоящая Политика конфиденциальности определяет порядок обработки и защиты информации о физических лицах (далее — «Пользователь»), пользующихся сервисом <strong>VPN live-dev</strong> (сайт <strong>https://vpn.live-dev.by</strong> и официальный Telegram-бот <strong>@{{ bot_username }}</strong>), оператором которого является <strong>{{ fio }}</strong> (ИНН: {{ inn }}, УНП: {{ unp }}, статус: {{ status }}).
+    </p>
+
+    <h2 style="color: #fff; font-size: 1.15rem; margin-bottom: 0.6rem;">2. Какие данные мы собираем</h2>
+    <ul style="margin-bottom: 1.25rem; padding-left: 1.25rem;">
+      <li>Адрес электронной почты (Email) и имя пользователя — исключительно для авторизации в личном кабинете, восстановления доступа и отправки чеков/уведомлений.</li>
+      <li>Идентификатор Telegram (Telegram ID / username) — при добровольной привязке или авторизации через Telegram.</li>
+      <li>Технические данные об оплатах (идентификатор заказа, сумма, дата, статус транзакции) — без хранения реквизитов банковских карт на стороне сервиса.</li>
+    </ul>
+
+    <h2 style="color: #fff; font-size: 1.15rem; margin-bottom: 0.6rem;">3. Политика отсутствия логирования трафика (No-Logs)</h2>
+    <p style="margin-bottom: 1.25rem;">
+      Сервис <strong>не собирает, не хранит и не передаёт третьим лицам</strong> содержимое передаваемого сетевого трафика, DNS-запросы и историю посещённых веб-ресурсов внутри зашифрованного туннеля. Ведётся только технический учёт объёма использованного трафика (в гигабайтах) для контроля квоты тарифа.
+    </p>
+
+    <h2 style="color: #fff; font-size: 1.15rem; margin-bottom: 0.6rem;">4. Цели обработки и передача данных третьим лицам</h2>
+    <p style="margin-bottom: 1.25rem;">
+      Персональные данные используются строго для предоставления доступа к сервису, технической поддержки и проведения платежей через сертифицированные платёжные шлюзы. Передача данных третьим лицам не осуществляется, за исключением случаев, прямо предусмотренных законодательством.
+    </p>
+
+    <h2 style="color: #fff; font-size: 1.15rem; margin-bottom: 0.6rem;">5. Хранение, удаление данных и контакты оператора</h2>
+    <p style="margin-bottom: 0;">
+      Пользователь вправе в любой момент запросить изменение или полное удаление своей учётной записи и персональных данных, направив обращение на электронную почту <a href="mailto:{{ support_email }}" style="color: var(--accent-cyan);">{{ support_email }}</a> или в поддержку Telegram <a href="https://t.me/livedev_by" target="_blank" style="color: var(--accent-cyan);">@livedev_by</a>.
+    </p>
+  </div>
+</div>
+{% endblock %}

@@ -75,15 +75,8 @@ def tariffs_view(request):
     return render(request, 'billing/tariffs.html', {'plans': plans, 'packages': packages, 'user': user})
 
 
-def legal_view(request):
-    """
-    Public legal information page required by YooKassa, bePaid, and 54-FZ:
-    Merchant details (ИНН, ФИО самозанятого), Public Offer, Payment methods,
-    Delivery terms, and Refund policy.
-    Prices are pulled dynamically from SubscriptionPackage model in DB.
-    """
-    packages = SubscriptionPackage.get_active_packages()
-    return render(request, 'billing/legal.html', {
+def _legal_context():
+    return {
         'inn': '971305191960',
         'unp': 'CB0827449',
         'fio': 'Соловей Евгений Викторович',
@@ -91,8 +84,36 @@ def legal_view(request):
         'support_email': getattr(settings, 'EMAIL_HOST_USER', 'live-dev@mail.ru') or 'live-dev@mail.ru',
         'bot_username': getattr(settings, 'BOT_USERNAME', 'live_vpn_bot'),
         'site_url': getattr(settings, 'SITE_URL', 'https://vpn.live-dev.by'),
-        'packages': packages
-    })
+        'packages': SubscriptionPackage.get_active_packages(),
+    }
+
+
+def legal_view(request):
+    """Public legal information page: Merchant details, Public Offer, and Refund policy."""
+    return render(request, 'billing/legal.html', _legal_context())
+
+
+def privacy_view(request):
+    """Dedicated Privacy Policy page."""
+    return render(request, 'billing/privacy.html', _legal_context())
+
+
+def terms_view(request):
+    """Dedicated User Agreement / Public Offer page."""
+    return render(request, 'billing/terms.html', _legal_context())
+
+
+def contacts_view(request):
+    """Dedicated Contacts, Requisites, and Feedback Form page."""
+    if request.method == 'POST':
+        name = request.POST.get('name', '').strip()
+        contact = request.POST.get('contact', '').strip()
+        msg_text = request.POST.get('message', '').strip()
+        if name and contact and msg_text:
+            logger.info("Contact form submission from %s (%s): %s", name, contact, msg_text[:300])
+            messages.success(request, "Спасибо! Ваше сообщение отправлено. Поддержка ответит в ближайшее время.")
+            return redirect('contacts')
+    return render(request, 'billing/contacts.html', _legal_context())
 
 
 @login_required

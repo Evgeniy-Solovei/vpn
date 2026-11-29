@@ -130,9 +130,11 @@
           <div style="display: flex; align-items: center; gap: 0.5rem;">
             © 2026 <strong style="color: #fff; font-family: var(--font-brand);">VPN <span style="color: var(--accent-cyan); text-transform: lowercase;">live-dev</span></strong> (vpn.live-dev.by) • Свободный интернет для РФ и РБ
           </div>
-          <div style="display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap;">
+          <div style="display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap;">
             <a href="{% url 'tariffs' %}" style="color: var(--text-muted); text-decoration: none;">Тарифы</a>
-            <a href="{% url 'legal' %}" style="color: #34d399; font-weight: 600; text-decoration: none;">Контакты и реквизиты</a>
+            <a href="{% url 'terms' %}" style="color: var(--text-muted); text-decoration: none;">Пользовательское соглашение</a>
+            <a href="{% url 'privacy' %}" style="color: var(--text-muted); text-decoration: none;">Политика конфиденциальности</a>
+            <a href="{% url 'contacts' %}" style="color: #34d399; font-weight: 600; text-decoration: none;">Контакты</a>
             <a href="https://t.me/{{ BOT_USERNAME }}" target="_blank" style="color: var(--text-muted); text-decoration: none;">Telegram бот</a>
             <button type="button" data-modal-target="support-modal" style="background: none; border: none; padding: 0; color: #34d399; font-size: 0.85rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 0.35rem;">
               <span>💬 Поддержка</span>

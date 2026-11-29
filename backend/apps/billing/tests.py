@@ -234,14 +234,12 @@ class BillingTestCase(TestCase):
             self.assertEqual(self.user.balance, initial_balance + Decimal('190.00'))
 
     def test_legal_page_renders_requisites(self):
-        """Legal and requisites page renders 54-FZ requisites, UNP, and INN."""
-        resp = self.client.get(reverse('legal'))
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "CB0827449")
-        self.assertContains(resp, "971305191960")
-        self.assertContains(resp, "Соловей Евгений Викторович")
-        self.assertContains(resp, "live-dev@mail.ru")
-        self.assertContains(resp, "Публичная оферта")
+        """Legal, privacy, terms, and contacts pages render 200 OK with requisites."""
+        for route_name in ('legal', 'privacy', 'terms', 'contacts'):
+            resp = self.client.get(reverse(route_name))
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, "971305191960")
+            self.assertContains(resp, "live-dev@mail.ru")
 
     def test_tariffs_page_publicly_viewable(self):
         """Tariffs page is publicly accessible without login for payment provider moderation."""

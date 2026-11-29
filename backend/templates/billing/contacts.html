@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}Контакты и реквизиты — VPN live-dev{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 860px; padding-top: 2rem; padding-bottom: 4rem;">
+  <div style="text-align: center; margin-bottom: 2rem;">
+    <h1 style="font-size: 2rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem;">Контакты и реквизиты</h1>
+    <p style="color: var(--text-muted); font-size: 0.95rem;">
+      Свяжитесь с нами по любым вопросам подключения, оплаты и технической поддержки
+    </p>
+  </div>
+
+  <!-- Contact Details -->
+  <div class="glass-card" style="padding: 1.75rem; margin-bottom: 1.75rem;">
+    <h2 style="font-size: 1.2rem; font-weight: 800; color: #fff; margin-bottom: 1rem;">Контактная информация и реквизиты партнёра</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; font-size: 0.9rem;">
+      <div style="background: rgba(255,255,255,0.03); padding: 0.9rem 1.1rem; border-radius: 0.75rem; border: 1px solid var(--border-subtle);">
+        <span style="color: var(--text-dim); font-size: 0.78rem; display: block;">Исполнитель</span>
+        <strong style="color: #fff;">{{ fio }}</strong>
+      </div>
+      <div style="background: rgba(255,255,255,0.03); padding: 0.9rem 1.1rem; border-radius: 0.75rem; border: 1px solid var(--border-subtle);">
+        <span style="color: var(--text-dim); font-size: 0.78rem; display: block;">ИНН (РФ) / УНП (РБ)</span>
+        <strong style="color: #34d399; font-family: monospace;">{{ inn }} / {{ unp }}</strong>
+      </div>
+      <div style="background: rgba(255,255,255,0.03); padding: 0.9rem 1.1rem; border-radius: 0.75rem; border: 1px solid var(--border-subtle);">
+        <span style="color: var(--text-dim); font-size: 0.78rem; display: block;">Электронная почта</span>
+        <a href="mailto:{{ support_email }}" style="color: var(--accent-cyan); font-weight: 700; text-decoration: none;">{{ support_email }}</a>
+      </div>
+      <div style="background: rgba(255,255,255,0.03); padding: 0.9rem 1.1rem; border-radius: 0.75rem; border: 1px solid var(--border-subtle);">
+        <span style="color: var(--text-dim); font-size: 0.78rem; display: block;">Телефон / WhatsApp</span>
+        <a href="tel:+79206612923" style="color: #34d399; font-weight: 700; text-decoration: none;">+7 (920) 661-29-23</a>
+      </div>
+      <div style="background: rgba(255,255,255,0.03); padding: 0.9rem 1.1rem; border-radius: 0.75rem; border: 1px solid var(--border-subtle);">
+        <span style="color: var(--text-dim); font-size: 0.78rem; display: block;">Telegram поддержка</span>
+        <a href="https://t.me/livedev_by" target="_blank" style="color: var(--accent-cyan); font-weight: 700; text-decoration: none;">@livedev_by</a>
+      </div>
+      <div style="background: rgba(255,255,255,0.03); padding: 0.9rem 1.1rem; border-radius: 0.75rem; border: 1px solid var(--border-subtle);">
+        <span style="color: var(--text-dim); font-size: 0.78rem; display: block;">Telegram-бот сервиса</span>
+        <a href="https://t.me/{{ bot_username }}" target="_blank" style="color: var(--accent-cyan); font-weight: 700; text-decoration: none;">@{{ bot_username }}</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feedback Form -->
+  <div class="glass-card" style="padding: 1.75rem;">
+    <h2 style="font-size: 1.2rem; font-weight: 800; color: #fff; margin-bottom: 0.4rem;">Форма обратной связи</h2>
+    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+      Время работы поддержки: ежедневно с 09:00 до 23:00 (МСК). Среднее время ответа — 15 минут.
+    </p>
+    <form method="post" action="{% url 'contacts' %}">
+      {% csrf_token %}
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+        <div class="form-group">
+          <label class="form-label" for="contact_name">Ваше имя</label>
+          <input type="text" id="contact_name" name="name" class="form-input" placeholder="Иван" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="contact_email">Email или Telegram для ответа</label>
+          <input type="text" id="contact_email" name="contact" class="form-input" placeholder="example@mail.ru или @username" required>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom: 1.25rem;">
+        <label class="form-label" for="contact_message">Сообщение</label>
+        <textarea id="contact_message" name="message" rows="4" class="form-input" placeholder="Опишите ваш вопрос..." required></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary" style="padding: 0.75rem 1.5rem;">Отправить сообщение</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

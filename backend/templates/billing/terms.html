@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Пользовательское соглашение и оферта — VPN live-dev{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 860px; padding-top: 2rem; padding-bottom: 4rem;">
+  <div style="text-align: center; margin-bottom: 2rem;">
+    <h1 style="font-size: 2rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem;">Пользовательское соглашение (Публичная оферта)</h1>
+    <p style="color: var(--text-muted); font-size: 0.95rem;">
+      Условия использования сервиса и оказания цифровых услуг VPN live-dev
+    </p>
+  </div>
+
+  <div class="glass-card" style="padding: 2rem; line-height: 1.7; color: var(--text-muted); font-size: 0.92rem;">
+    <h2 style="color: #fff; font-size: 1.15rem; margin-bottom: 0.6rem;">1. Предмет соглашения</h2>
+    <p style="margin-bottom: 1.25rem;">
+      Исполнитель <strong>{{ fio }}</strong> (ИНН: {{ inn }}, УНП: {{ unp }}, {{ status }}) предоставляет Заказчику (Пользователю) возмездные цифровые услуги по организации персонального защищённого зашифрованного интернет-канала по протоколу <strong>VLESS Reality</strong> на базе серверной инфраструктуры сервиса <strong>VPN live-dev</strong> (https://vpn.live-dev.by).
+    </p>
+
+    <h2 style="color: #fff; font-size: 1.15rem; margin-bottom: 0.6rem;">2. Порядок подключения и оплаты</h2>
+    <p style="margin-bottom: 1.25rem;">
+      Оплата услуг осуществляется на условиях предоплаты в соответствии с действующими тарифами на странице <a href="{% url 'tariffs' %}" style="color: var(--accent-cyan);">Тарифы</a>. После подтверждения платежа доступ (подписка и персональный ключ подключения) активируется автоматически в течение нескольких секунд в личном кабинете и Telegram-боте <strong>@{{ bot_username }}</strong>.
+    </p>
+
+    <h2 style="color: #fff; font-size: 1.15rem; margin-bottom: 0.6rem;">3. Права и обязанности сторон</h2>
+    <ul style="margin-bottom: 1.25rem; padding-left: 1.25rem;">
+      <li>Исполнитель обязуется обеспечивать стабильную работу серверной инфраструктуры и оказывать техническую поддержку Пользователям.</li>
+      <li>Пользователь обязуется использовать сервис исключительно в законных целях и не использовать инфраструктуру для рассылки спама, DDoS-атак, мошенничества и противоправной деятельности.</li>
+      <li>Один аккаунт поддерживает одновременное подключение до 5 личных устройств Пользователя.</li>
+    </ul>
+
+    <h2 style="color: #fff; font-size: 1.15rem; margin-bottom: 0.6rem;">4. Условия возврата средств</h2>
+    <p style="margin-bottom: 1.25rem;">
+      Пользователь имеет право на полный или частичный возврат неиспользованных средств в течение <strong>14 календарных дней</strong> с момента оплаты в случае технической невозможности предоставления услуги по вине Исполнителя. Заявки на возврат принимаются на email <a href="mailto:{{ support_email }}" style="color: var(--accent-cyan);">{{ support_email }}</a> или в Telegram <a href="https://t.me/livedev_by" target="_blank" style="color: var(--accent-cyan);">@livedev_by</a> и рассматриваются в течение 1–3 рабочих дней.
+    </p>
+
+    <h2 style="color: #fff; font-size: 1.15rem; margin-bottom: 0.6rem;">5. Реквизиты Исполнителя</h2>
+    <p style="margin-bottom: 0;">
+      <strong>{{ fio }}</strong><br>
+      ИНН (РФ): <strong>{{ inn }}</strong> • УНП (РБ): <strong>{{ unp }}</strong><br>
+      Email: <a href="mailto:{{ support_email }}" style="color: var(--accent-cyan);">{{ support_email }}</a> • Сайт: https://vpn.live-dev.by
+    </p>
+  </div>
+</div>
+{% endblock %}
