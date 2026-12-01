@@ -377,11 +377,11 @@ function initWhitelistToggle() {
       });
       const data = await res.json();
       if (data.success) {
-        showToast(data.whitelist_enabled ? '✓ Белый список РФ включен' : '✕ Весь трафик направлен через VPN');
+        showToast(data.whitelist_enabled ? '✓ Прямой доступ РФ включен' : '✕ Весь трафик направлен через VPN');
         if (badge) {
           if (data.whitelist_enabled) {
             badge.className = 'status-pill pill-active';
-            badge.textContent = '✓ Белый список включен (РФ напрямую)';
+            badge.textContent = '✓ Прямой доступ включен (РФ напрямую)';
           } else {
             badge.className = 'status-pill pill-amber';
             badge.textContent = '✕ Выключен (весь трафик через VPN)';
@@ -390,7 +390,7 @@ function initWhitelistToggle() {
       }
     } catch (e) {
       console.error('Whitelist toggle error:', e);
-      showToast('Ошибка при переключении белого списка');
+      showToast('Ошибка при переключении прямой маршрутизации');
       toggle.checked = !isChecked;
     }
   });

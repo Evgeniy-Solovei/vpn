@@ -253,8 +253,8 @@
             </svg>
           </div>
           <div>
-            <h3 style="font-size: 1rem; font-weight: 700; color: #fff;">Белый список РФ / РБ</h3>
-            <span style="font-size: 0.75rem; color: var(--text-dim);">Умный обход (банки напрямую)</span>
+            <h3 style="font-size: 1rem; font-weight: 700; color: #fff;">Прямой доступ РФ / РБ</h3>
+            <span style="font-size: 0.75rem; color: var(--text-dim);">Умная маршрутизация (банки напрямую)</span>
           </div>
         </div>
 
@@ -623,7 +623,7 @@
               <div style="font-weight: 700; color: #fff; font-size: 0.95rem; display: flex; align-items: center; gap: 0.45rem;">
                 <span>{{ s.clean_name }}</span>
                 {% if s.is_relay %}
-                  <span class="status-pill pill-cyan" style="font-size: 0.68rem; padding: 0.15rem 0.45rem;">🛡️ Белый интернет / Шатдаун</span>
+                  <span class="status-pill pill-cyan" style="font-size: 0.68rem; padding: 0.15rem 0.45rem;">🛡️ Резервный канал</span>
                 {% endif %}
               </div>
               <div style="font-size: 0.75rem; color: var(--text-dim);">
@@ -764,9 +764,9 @@
 <!-- Custom Whitelist Modal -->
 <div class="modal-overlay" id="custom-whitelist-modal">
   <div class="modal-body" style="max-width: 520px;">
-    <h3 style="font-size: 1.25rem; font-weight: 700; color: #fff; margin-bottom: 0.5rem;">⚙️ Белый список сайтов (Обход VPN)</h3>
+    <h3 style="font-size: 1.25rem; font-weight: 700; color: #fff; margin-bottom: 0.5rem;">⚙️ Прямая маршрутизация сайтов (Split-Tunneling)</h3>
     <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem; line-height: 1.5;">
-      Сайты из белого списка открываются <strong>напрямую мимо VPN</strong> на полной скорости вашего интернета (без капчи и задержек).
+      Сайты из списка исключений открываются <strong>напрямую мимо VPN</strong> на полной скорости вашего интернета (без капчи и задержек).
     </p>
 
     <!-- Zones Management -->
@@ -892,7 +892,7 @@
         </p>
         <ul style="font-size: 0.8rem; color: var(--text-dim); padding-left: 1.2rem; line-height: 1.6;">
           <li>В разделе <em>Node Subscribe</em> вставьте ссылку на подписку.</li>
-          <li>Включите режим <em>China / Russia Direct</em> (белые списки включатся автоматически).</li>
+          <li>Включите режим <em>China / Russia Direct</em> (прямая маршрутизация включится автоматически).</li>
         </ul>
       </div>
 
