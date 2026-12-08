@@ -966,13 +966,8 @@ def check_server_health(server: VPNServer, timeout: float = 2.5) -> dict:
         server.mark_online(ping=ping_ms)
         logger.info(f"Server {server.clean_name} ({server.ip}:{server.port}) verified ONLINE from Moscow, ping: {ping_ms}ms")
         return {'success': True, 'status': 'online', 'ping_ms': ping_ms}
-    elif russia_check.get('success') is False:
-        err = russia_check.get('error', 'Blocked in Russia')
-        server.mark_blocked_rkn(reason=f"TSPU / RKN blocked in Moscow: {err}")
-        logger.warning(f"Server {server.clean_name} ({server.ip}:{server.port}) BLOCKED_RKN from Moscow: {err}")
-        return {'success': False, 'status': 'blocked_rkn', 'error': err}
 
-    # 2. Fallback: Direct TCP socket ping (if external check-host API is degraded)
+    # 2. Fallback: Direct TCP socket ping (also prevents false positives from check-host.net blips)
     t_start = time.perf_counter()
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.settimeout(timeout)
@@ -1043,7 +1038,7 @@ def check_all_servers_health_and_failover() -> dict:
     Checks all servers, updates statuses, and triggers failover if necessary.
     """
     results = {}
-    servers = VPNServer.objects.all()
+    servers = VPNServer.objects.filter(is_active=True)
     for s in servers:
         results[s.id] = check_server_health(s)
     migrated_count = failover_banned_servers()

@@ -108,8 +108,7 @@ class VPNServer(models.Model):
         self.health_status = 'blocked_rkn'
         self.rkn_blocked_at = timezone.now()
         self.rkn_check_result = reason[:250]
-        self.is_active = False
-        self.save(update_fields=['health_status', 'rkn_blocked_at', 'rkn_check_result', 'is_active'])
+        self.save(update_fields=['health_status', 'rkn_blocked_at', 'rkn_check_result'])
 
     def mark_online(self, ping: int = None):
         from django.utils import timezone
